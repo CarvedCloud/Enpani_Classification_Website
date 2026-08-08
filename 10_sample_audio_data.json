@@ -1,0 +1,42 @@
+[
+  {
+    "id": "37",
+    "title": "Adharsha Dampathi",
+    "mainCategory": "Marriage",
+    "subcategory": "Marriage",
+    "collectionName": "The Art of a Beautiful Family",
+    "collectionPart": "The Purpose of Marriage",
+    "collectionOrder": 1,
+    "audioUrl": "https://example.com/audio/37.mp3"
+  },
+  {
+    "id": "562",
+    "title": "Why Marriage",
+    "mainCategory": "Marriage",
+    "subcategory": "Marriage",
+    "collectionName": "The Art of a Beautiful Family",
+    "collectionPart": "The Purpose of Marriage",
+    "collectionOrder": 2,
+    "audioUrl": "https://example.com/audio/562.mp3"
+  },
+  {
+    "id": "129",
+    "title": "How to behave with Dear ones",
+    "mainCategory": "Relationships",
+    "subcategory": "Interpersonal Relationships",
+    "collectionName": "The Art of a Beautiful Family",
+    "collectionPart": "Mutual Understanding",
+    "collectionOrder": 1,
+    "audioUrl": "https://example.com/audio/129.mp3"
+  },
+  {
+    "id": "2485",
+    "title": "குழந்தை வளர்க்கும் பெற்றோர் கவனத்திற்கு",
+    "mainCategory": "Parenting",
+    "subcategory": "Parenting",
+    "collectionName": "The Art of a Beautiful Family",
+    "collectionPart": "Bringing Up Children",
+    "collectionOrder": 1,
+    "audioUrl": "https://example.com/audio/2485.mp3"
+  }
+]

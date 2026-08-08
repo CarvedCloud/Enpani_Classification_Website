@@ -1,0 +1,23 @@
+import { z } from "zod";
+
+export const collectionPartSchema = z.object({
+  id: z.string().min(1),
+  collectionId: z.string().min(1),
+  name: z.string().min(1),
+  description: z.string().min(1).optional(),
+  sortOrder: z.number().int().positive(),
+  audioIds: z.array(z.string().min(1)),
+});
+
+export const collectionSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  slug: z.string().min(1),
+  description: z.string().min(1).optional(),
+  coverImageUrl: z.string().url().optional(),
+  sortOrder: z.number().int().positive().optional(),
+  parts: z.array(collectionPartSchema),
+});
+
+export type Collection = z.infer<typeof collectionSchema>;
+export type CollectionPart = z.infer<typeof collectionPartSchema>;
