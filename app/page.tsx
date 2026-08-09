@@ -11,9 +11,9 @@ export default async function HomePage() {
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy">
           <h1 id="hero-title" className="hero-title">
-            Discover the
+            <span>Discover the</span>
             <span>Timeless Wisdom</span>
-            <span>of Sanatana Dharma</span>
+            <span>of Sanatana dharma</span>
           </h1>
           <p className="hero-description">
             4000+ audios on Bhakti, Azhwars, Acharyas, Scriptures, Festivals and
@@ -51,7 +51,7 @@ export default async function HomePage() {
             </p>
           </div>
           <div className="featured-audio-grid">
-            {featuredAudios.map(({ id, audio, youtubeUrl }) => (
+            {featuredAudios.map(({ id, audio }) => (
               <article key={id} className="featured-audio-card">
                 <p className="audio-number">
                   {audio.audioNumber
@@ -67,9 +67,6 @@ export default async function HomePage() {
                 ) : null}
                 <div className="featured-audio-actions">
                   <Link href={`/audio/${audio.slug}`}>View Enpani</Link>
-                  <a href={youtubeUrl} target="_blank" rel="noreferrer">
-                    Watch on YouTube
-                  </a>
                 </div>
               </article>
             ))}

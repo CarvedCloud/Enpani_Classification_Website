@@ -33,7 +33,7 @@ type AudioSource = {
 };
 ```
 
-An audio may have zero sources while enrichment is pending, one direct source, one YouTube source, both, or a future provider. The player will select a `direct-audio` source only; YouTube and other external sources are presented as labelled external actions.
+An audio may have zero sources while enrichment is pending, one direct source, one YouTube source, both, or a future provider. The player selects a `direct-audio` source only. Supported YouTube sources render in the Enpani record detail view as privacy-enhanced embeds; other future source kinds require an explicit UI handler before display.
 
 The Phase 6 player owns one native audio element in the browser and receives the selected public record plus its direct-playable queue. Direct and YouTube URLs are never inferred from titles or taxonomy. Other future source kinds remain valid records but require an explicit UI handler before they are displayed as actions.
 

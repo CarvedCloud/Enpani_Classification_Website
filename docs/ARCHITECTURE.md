@@ -20,7 +20,7 @@ Server Components are the default. The player, menus, and search controls are cl
 
 Phase 2 adds the shared `SiteHeader` and `SiteFooter` layout components. `SiteHeader` is a narrowly scoped client component because its mobile menu has local interactive state; the homepage remains a Server Component.
 
-Phase 6 adds a client-side `AudioPlayerProvider` at the root layout. It owns one native HTML audio element and a compact global player; it accepts only sources of kind `direct-audio`. Audio detail pages remain Server Components and render source actions only when the approved record supplies sources. A YouTube source opens externally and never attempts to use the native player.
+Phase 6 adds a client-side `AudioPlayerProvider` at the root layout. It owns one native HTML audio element and a compact global player; it accepts only sources of kind `direct-audio`. Audio detail pages remain Server Components and render source actions only when the approved record supplies sources. A YouTube source is rendered in the Enpani detail view through a privacy-enhanced `youtube-nocookie.com` embed and never attempts to use the native player.
 
 ## Data flow
 
@@ -55,7 +55,9 @@ Collection configuration is validated for unique IDs/slugs, matching part owners
 
 Phase 6 adds `/audio/[audioSlug]`, a server-rendered record view reached from catalogue, search, and collection lists. It displays only public, source-backed values, with optional slots for approved future duration, language, speaker, and description. It deliberately uses a CSS library marker rather than invented artwork.
 
-`AudioSourceActions` selects sources by `kind`: `direct-audio` activates the native Enpani player; `youtube` produces an external “Watch on YouTube” action; both can coexist on the same record. The global player supports pause/resume, seek, volume, rate, and queue navigation across direct-playable items. It does not download, proxy, or store media, and it does not expose Sheets or editorial data.
+`AudioSourceActions` selects sources by `kind`: `direct-audio` activates the native Enpani player. Approved YouTube sources render in a responsive embed on the record detail page; both source kinds can coexist on one record. The global player supports pause/resume, seek, volume, rate, and queue navigation across direct-playable items. It does not download, proxy, or store media, and it does not expose Sheets or editorial data.
+
+The shared server layout supplies the live ordered taxonomy to the client-side header. Its desktop Categories trigger opens a two-column menu: Main Categories on the left, and the selected (hovered or focused) category’s exact source-backed Subcategories on the right. Mobile navigation retains its compact route link because the two-column interaction does not fit a narrow screen.
 
 ## Catalogue scale and caching
 

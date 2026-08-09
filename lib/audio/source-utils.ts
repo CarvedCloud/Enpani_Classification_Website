@@ -12,6 +12,35 @@ export function getYouTubeSources(
   return audio.sources.filter((source) => source.kind === "youtube");
 }
 
+/** Converts supported supplied YouTube links into privacy-enhanced embed URLs. */
+export function getYouTubeEmbedUrl(source: AudioSource): string | undefined {
+  try {
+    const url = new URL(source.url);
+    const hostname = url.hostname.replace(/^www\./, "").toLowerCase();
+    let videoId: string | null = null;
+
+    if (hostname === "youtu.be") {
+      videoId = url.pathname.split("/").filter(Boolean)[0] ?? null;
+    } else if (
+      hostname === "youtube.com" ||
+      hostname === "m.youtube.com" ||
+      hostname === "music.youtube.com"
+    ) {
+      videoId =
+        url.searchParams.get("v") ??
+        (url.pathname.startsWith("/embed/")
+          ? (url.pathname.split("/")[2] ?? null)
+          : null);
+    }
+
+    return videoId && /^[A-Za-z0-9_-]{11}$/.test(videoId)
+      ? `https://www.youtube-nocookie.com/embed/${videoId}`
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function formatDuration(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
 

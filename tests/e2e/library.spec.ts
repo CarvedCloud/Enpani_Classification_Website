@@ -18,7 +18,7 @@ test("the home page presents the approved devotional-library hero", async ({
   await page.goto("/");
   await expect(
     page.getByRole("heading", {
-      name: "Discover the Timeless Wisdom of Sanatana Dharma",
+      name: "Discover the Timeless Wisdom of Sanatana dharma",
       level: 1,
     }),
   ).toBeVisible();
@@ -34,9 +34,16 @@ test("the home page presents the approved devotional-library hero", async ({
   await expect(
     page.getByRole("heading", { name: "Begin with these reflections" }),
   ).toBeVisible();
+  await page.getByRole("link", { name: "View Enpani" }).first().click();
   await expect(
-    page.getByRole("link", { name: "Watch on YouTube" }).first(),
-  ).toHaveAttribute("href", "https://youtu.be/Ev8glKNEs5M");
+    page.getByRole("heading", { name: "Include God In The Game" }),
+  ).toBeVisible();
+  await expect(
+    page.getByTitle("Include God In The Game video"),
+  ).toHaveAttribute(
+    "src",
+    "https://www.youtube-nocookie.com/embed/Ev8glKNEs5M",
+  );
 });
 
 test("a visitor can search and open a real catalogue audio", async ({

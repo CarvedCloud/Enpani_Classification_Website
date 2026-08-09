@@ -42,8 +42,10 @@ Not-found and source-unavailable states use the same calm editorial system, with
 
 The supplied flute-Krishna image is now a local homepage wallpaper, arranged to retain an uncluttered light reading area for the hero copy. The supplied squirrel is the Enpani brand mark in the header. The lock-up centers `AUDIO LIBRARY` and `Listen • Learn • Reflect • Live Dharma` beneath `ENPANI`.
 
-The homepage hero now leads with `Discover the Timeless Wisdom of Sanatana Dharma`, the approved `4000+ audios…` scope statement, and a direct `Explore the Library` route to the source-backed category directory. Its display type was reduced for a calmer reading scale. Search remains available from the header and dedicated search page, keeping the hero focused on discovery.
+The homepage hero now leads with the deliberately fixed three-line treatment `Discover the` / `Timeless Wisdom` / `of Sanatana dharma`, the approved `4000+ audios…` scope statement, and a direct `Explore the Library` route to the source-backed category directory. Its display type was reduced for a calmer reading scale. Search remains available from the header and dedicated search page, keeping the hero focused on discovery.
 
 On phones, the hero deliberately switches from a cropped wallpaper to a two-part composition: readable ivory copy first, then the complete Krishna image in a dedicated landscape artwork panel. This preserves the figure rather than cutting it off in a vertical crop. The header tagline has also been slightly enlarged while remaining below the `ENPANI` wordmark in hierarchy.
 
-The live featured-audio strip follows the hero. It uses the three supplied Group Headings records, presents their Enpani numbers, and offers both an internal record route and an external YouTube action.
+The live featured-audio strip follows the hero. It uses the three supplied Group Headings records, presents their Enpani numbers, and offers an internal `View Enpani` route. The supplied YouTube video is embedded in that record’s detail view rather than opening from the card.
+
+On desktop, the Categories navigation item is an ordered two-column discovery menu rather than a direct route: selecting it reveals Main Categories, and hovering or focusing a Main Category reveals its supplied Subcategories. A `View all categories` link remains available inside the menu.

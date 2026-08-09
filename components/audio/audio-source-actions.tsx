@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  getDirectAudioSource,
-  getYouTubeSources,
-} from "@/lib/audio/source-utils";
+import { getDirectAudioSource } from "@/lib/audio/source-utils";
 import type { PublicAudio } from "@/lib/domain/audio";
 
 import { useAudioPlayer } from "@/components/audio/audio-player-provider";
@@ -17,7 +14,6 @@ export function AudioSourceActions({
 }) {
   const { currentAudio, playAudio, status, togglePlayback } = useAudioPlayer();
   const directAudioSource = getDirectAudioSource(audio);
-  const youTubeSources = getYouTubeSources(audio);
   const isCurrentAudio = currentAudio?.id === audio.id;
 
   return (
@@ -35,17 +31,6 @@ export function AudioSourceActions({
             : "Play audio"}
         </button>
       ) : null}
-      {youTubeSources.map((source) => (
-        <a
-          key={source.id}
-          className="youtube-link"
-          href={source.url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {source.label ?? "Watch on YouTube"}
-        </a>
-      ))}
     </div>
   );
 }

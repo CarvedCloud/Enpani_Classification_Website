@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AudioSourceActions } from "@/components/audio/audio-source-actions";
+import { YouTubeEmbeds } from "@/components/audio/youtube-embeds";
 import { catalogueRepository } from "@/lib/data/catalogue-repository";
 import type { PublicAudio } from "@/lib/domain/audio";
 import { formatDuration } from "@/lib/audio/source-utils";
@@ -150,6 +151,8 @@ export default async function AudioPage({ params }: AudioPageProps) {
           )}
         </div>
       </article>
+
+      <YouTubeEmbeds audio={audio} />
 
       {audio.description ? (
         <section className="audio-detail-section" aria-labelledby="about-audio">

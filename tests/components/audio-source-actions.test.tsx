@@ -73,16 +73,13 @@ describe("AudioSourceActions", () => {
     ).toBeInTheDocument();
   });
 
-  it("offers a YouTube-only source externally and does not invoke the player", () => {
+  it("does not create a native player for a YouTube-only source", () => {
     render(
       <AudioPlayerProvider>
         <AudioSourceActions audio={youtubeOnlyAudio} />
       </AudioPlayerProvider>,
     );
 
-    const link = screen.getByRole("link", { name: "Watch on YouTube" });
-    expect(link).toHaveAttribute("href", youtubeOnlyAudio.sources[0]?.url);
-    expect(link).toHaveAttribute("target", "_blank");
     expect(
       screen.queryByRole("button", { name: "Play audio" }),
     ).not.toBeInTheDocument();
@@ -91,7 +88,7 @@ describe("AudioSourceActions", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("offers both actions when both approved source types are available", () => {
+  it("retains native playback for a record with both source types", () => {
     render(
       <AudioPlayerProvider>
         <AudioSourceActions audio={dualSourceAudio} />
@@ -102,7 +99,7 @@ describe("AudioSourceActions", () => {
       screen.getByRole("button", { name: "Play audio" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Watch on YouTube" }),
-    ).toHaveAttribute("href", youtubeOnlyAudio.sources[0]?.url);
+      screen.queryByRole("link", { name: "Watch on YouTube" }),
+    ).not.toBeInTheDocument();
   });
 });

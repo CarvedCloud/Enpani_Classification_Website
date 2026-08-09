@@ -1,9 +1,12 @@
 "use client";
 
 import Image from "next/image";
+import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
+
+import type { TaxonomyCategory } from "@/lib/taxonomy/primary-taxonomy";
 
 const pendingNavigation = ["New Arrivals", "About"];
 
@@ -52,13 +55,52 @@ function MenuIcon({ open }: { open: boolean }) {
   );
 }
 
-export function SiteHeader() {
+function categoryHref(category: TaxonomyCategory): Route {
+  return `/categories/${category.slug}` as Route;
+}
+
+function subcategoryHref(
+  category: TaxonomyCategory,
+  subcategorySlug: string,
+): Route {
+  return `/categories/${category.slug}?subcategory=${encodeURIComponent(
+    subcategorySlug,
+  )}` as Route;
+}
+
+export function SiteHeader({
+  categories = [],
+}: {
+  categories?: TaxonomyCategory[];
+}) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState(false);
+  const [activeCategorySlug, setActiveCategorySlug] = useState(
+    categories[0]?.slug ?? "",
+  );
   const pathname = usePathname() ?? "/";
   const isHome = pathname === "/";
   const isCategories = pathname.startsWith("/categories");
   const isCollections = pathname.startsWith("/collections");
   const isSearch = pathname === "/search";
+  const activeCategory =
+    categories.find((category) => category.slug === activeCategorySlug) ??
+    categories[0];
+
+  function closeCategoryMenu() {
+    setIsCategoryMenuOpen(false);
+  }
+
+  function handleCategoryMenuKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === "Escape") {
+      closeCategoryMenu();
+      (
+        event.currentTarget.querySelector(
+          ".category-menu-trigger",
+        ) as HTMLButtonElement | null
+      )?.focus();
+    }
+  }
 
   return (
     <header className="site-header">
@@ -90,13 +132,92 @@ export function SiteHeader() {
           >
             Home
           </Link>
-          <Link
-            className="nav-link"
-            href="/categories"
-            aria-current={isCategories ? "page" : undefined}
+          <div
+            className="category-menu"
+            data-open={isCategoryMenuOpen}
+            onPointerEnter={() => setIsCategoryMenuOpen(true)}
+            onPointerLeave={closeCategoryMenu}
+            onKeyDown={handleCategoryMenuKeyDown}
           >
-            Categories
-          </Link>
+            <button
+              className="nav-link category-menu-trigger"
+              type="button"
+              aria-expanded={isCategoryMenuOpen}
+              aria-controls="category-navigation-menu"
+              aria-current={isCategories ? "page" : undefined}
+              onClick={() => setIsCategoryMenuOpen((open) => !open)}
+            >
+              Categories <span aria-hidden="true">⌄</span>
+            </button>
+            {isCategoryMenuOpen ? (
+              <div
+                id="category-navigation-menu"
+                className="category-mega-menu"
+                aria-label="Browse categories"
+              >
+                <div className="category-menu-main">
+                  <p className="category-menu-kicker">Main Categories</p>
+                  <Link href="/categories" onClick={closeCategoryMenu}>
+                    View all categories
+                  </Link>
+                  <div className="category-menu-list">
+                    {categories.map((category) => (
+                      <Link
+                        key={category.slug}
+                        href={categoryHref(category)}
+                        data-active={activeCategory?.slug === category.slug}
+                        onFocus={() => setActiveCategorySlug(category.slug)}
+                        onPointerEnter={() =>
+                          setActiveCategorySlug(category.slug)
+                        }
+                        onClick={closeCategoryMenu}
+                      >
+                        {category.name}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+                <div className="category-menu-subcategories">
+                  {activeCategory ? (
+                    <>
+                      <p className="category-menu-kicker">Subcategories</p>
+                      <Link
+                        className="category-menu-current"
+                        href={categoryHref(activeCategory)}
+                        onClick={closeCategoryMenu}
+                      >
+                        {activeCategory.name}
+                      </Link>
+                      {activeCategory.subcategories.length ? (
+                        <div className="category-menu-list">
+                          {activeCategory.subcategories.map((subcategory) => (
+                            <Link
+                              key={subcategory.slug}
+                              href={subcategoryHref(
+                                activeCategory,
+                                subcategory.slug,
+                              )}
+                              onClick={closeCategoryMenu}
+                            >
+                              {subcategory.name}
+                            </Link>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="category-menu-empty">
+                          No named subcategories yet.
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <p className="category-menu-empty">
+                      Categories are loading from the library.
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : null}
+          </div>
           <Link
             className="nav-link"
             href="/collections"

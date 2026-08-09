@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatDuration,
   getDirectAudioSource,
+  getYouTubeEmbedUrl,
   getYouTubeSources,
 } from "@/lib/audio/source-utils";
 import { audioSourceSchema, importedAudioSchema } from "@/lib/domain/audio";
@@ -62,5 +63,22 @@ describe("audio sources", () => {
     expect(formatDuration(65)).toBe("1:05");
     expect(formatDuration(3665)).toBe("1:01:05");
     expect(formatDuration(Number.NaN)).toBe("0:00");
+  });
+
+  it("converts supplied YouTube links to privacy-enhanced video embeds", () => {
+    expect(
+      getYouTubeEmbedUrl({
+        id: "featured",
+        kind: "youtube",
+        url: "https://youtu.be/Ev8glKNEs5M",
+      }),
+    ).toBe("https://www.youtube-nocookie.com/embed/Ev8glKNEs5M");
+    expect(
+      getYouTubeEmbedUrl({
+        id: "not-youtube",
+        kind: "external",
+        url: "https://example.org/watch",
+      }),
+    ).toBeUndefined();
   });
 });
