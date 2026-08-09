@@ -39,3 +39,5 @@ Current unit coverage checks:
 - automated axe checks for serious and critical accessibility violations on representative public pages.
 
 The current supplied CSV has no direct source URLs or collection mappings, so browser tests intentionally verify the honest source-pending and collection-pending states. When approved data arrives, add direct playback and collection-part journeys using that supplied data. Every defect receives a regression test.
+
+Playwright uses `127.0.0.1` locally; that development-only origin is listed in Next's `allowedDevOrigins` so browser tests can load Next development assets. It does not affect deployed production origins.

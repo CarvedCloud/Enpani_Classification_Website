@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -64,11 +65,20 @@ export function SiteHeader() {
       <div className="header-inner">
         <Link className="brand" href="/" aria-label="Enpani Audio Library home">
           <span className="brand-emblem" aria-hidden="true">
-            ✦
+            <Image
+              src="/images/enpani-squirrel.png"
+              alt=""
+              width={56}
+              height={56}
+              priority
+            />
           </span>
-          <span>
+          <span className="brand-lockup">
             <span className="brand-name">ENPANI</span>
             <span className="brand-subtitle">AUDIO LIBRARY</span>
+            <span className="brand-tagline">
+              Listen • Learn • Reflect • Live Dharma
+            </span>
           </span>
         </Link>
 

@@ -8,6 +8,8 @@ Phase 8 is complete in source: the application now has production-safe metadata,
 
 The current deployment mode is static: the supplied local CSV is the active catalogue source. Per user instruction, every local record currently exposes one clearly labelled temporary YouTube placeholder source. It is not an Enpani audio source and will be replaced by approved per-record enrichment when the live Google Sheets adapter is enabled.
 
+The homepage uses the user-supplied Krishna wallpaper and squirrel brand mark stored locally in `public/images`. They are project assets, not externally fetched media.
+
 ## Commands
 
 ```bash

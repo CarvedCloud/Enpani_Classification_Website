@@ -63,7 +63,7 @@ input {
 
 .header-inner {
   display: flex;
-  min-height: 5.25rem;
+  min-height: 5.9rem;
   max-width: 90rem;
   align-items: center;
   justify-content: space-between;
@@ -81,13 +81,23 @@ input {
 
 .brand-emblem {
   display: grid;
-  width: 2.4rem;
-  height: 2.4rem;
+  width: 3rem;
+  height: 3rem;
   place-items: center;
-  border: 1px solid var(--enpani-gold-soft);
-  border-radius: 50%;
-  color: var(--enpani-gold);
-  font-size: 1rem;
+  overflow: hidden;
+}
+
+.brand-emblem img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.brand-lockup {
+  display: grid;
+  justify-items: center;
+  text-align: center;
 }
 
 .brand-name,
@@ -107,11 +117,22 @@ input {
 
 .brand-subtitle {
   display: block;
-  margin-top: 0.25rem;
+  margin-top: 0.2rem;
   color: var(--enpani-muted);
   font-size: 0.55rem;
   font-weight: 700;
   letter-spacing: 0.15em;
+}
+
+.brand-tagline {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--enpani-muted);
+  font-size: 0.48rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .desktop-nav,
@@ -204,15 +225,24 @@ input {
 }
 
 .hero {
-  display: grid;
-  min-height: min(43rem, calc(100vh - 5.25rem));
-  grid-template-columns: minmax(0, 0.97fr) minmax(24rem, 1.03fr);
+  display: flex;
+  min-height: min(45rem, calc(100vh - 5.9rem));
   max-width: 90rem;
   margin: 0 auto;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(251 247 237 / 98%) 0%,
+      rgb(251 247 237 / 91%) 37%,
+      rgb(251 247 237 / 42%) 60%,
+      rgb(251 247 237 / 4%) 100%
+    ),
+    url("/images/flute-krishna-hero.png") center center / cover no-repeat;
 }
 
 .hero-copy {
   display: flex;
+  width: min(100%, 48rem);
   flex-direction: column;
   justify-content: center;
   padding: clamp(4rem, 9vw, 8rem) clamp(1.25rem, 6vw, 5.5rem);
@@ -238,7 +268,7 @@ input {
 }
 
 .hero-title {
-  max-width: 12ch;
+  max-width: 10ch;
   margin: 0;
   color: var(--enpani-maroon);
   font-size: clamp(3rem, 5.8vw, 5.4rem);
@@ -247,20 +277,53 @@ input {
   line-height: 0.98;
 }
 
-.hero-title em {
+.hero-title span {
   display: block;
-  margin-top: 0.1em;
+}
+
+.hero-title span:first-of-type {
   color: var(--enpani-gold);
-  font-size: 0.72em;
-  font-weight: 400;
 }
 
 .hero-description {
-  max-width: 35rem;
-  margin: 1.75rem 0 0;
-  color: var(--enpani-muted);
-  font-size: 1rem;
-  line-height: 1.8;
+  max-width: 30rem;
+  margin: 1.6rem 0 0;
+  color: #4f3c2d;
+  font-size: clamp(1rem, 1.6vw, 1.15rem);
+  font-weight: 600;
+  line-height: 1.7;
+}
+
+.hero-library-link {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  border: 1px solid var(--enpani-maroon);
+  border-radius: 0.5rem;
+  background: var(--enpani-maroon);
+  padding: 0.8rem 1.2rem;
+  color: white;
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.hero-library-link span {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.4rem;
+  line-height: 0;
+}
+
+.hero-library-link:hover {
+  background: var(--enpani-maroon-deep);
+}
+
+.hero-library-link:focus-visible {
+  outline: 3px solid var(--enpani-gold);
+  outline-offset: 3px;
 }
 
 .search-panel {
@@ -1415,18 +1478,8 @@ input {
     display: grid;
   }
 
-  .hero {
-    grid-template-columns: 1fr;
-  }
-
   .hero-copy {
     padding-bottom: 4rem;
-  }
-
-  .hero-artwork {
-    min-height: 30rem;
-    border-top: 1px solid var(--enpani-border);
-    border-left: 0;
   }
 
   .audio-detail-hero {
@@ -1436,7 +1489,7 @@ input {
 
 @media (max-width: 640px) {
   .header-inner {
-    min-height: 4.5rem;
+    min-height: 5.1rem;
   }
 
   .header-actions {
@@ -1444,8 +1497,16 @@ input {
   }
 
   .brand-emblem {
-    width: 2rem;
-    height: 2rem;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .brand-name {
+    font-size: 1.25rem;
+  }
+
+  .brand-tagline {
+    font-size: 0.4rem;
   }
 
   .hero-title {
@@ -1462,8 +1523,15 @@ input {
     margin: 0;
   }
 
-  .hero-artwork {
-    min-height: 24rem;
+  .hero {
+    min-height: 39rem;
+    background-position: 67% center;
+  }
+
+  .hero-copy {
+    width: min(100%, 29rem);
+    padding-top: 4rem;
+    padding-bottom: 4rem;
   }
 
   .section-intro,

@@ -12,10 +12,31 @@ async function expectNoSeriousAccessibilityViolations(page: Page) {
   expect(seriousOrCritical).toEqual([]);
 }
 
-test("a visitor can search and open a real catalogue audio", async ({
+test("the home page presents the approved devotional-library hero", async ({
   page,
 }) => {
   await page.goto("/");
+  await expect(
+    page.getByRole("heading", {
+      name: "Discover the Timeless Wisdom of Sanatana Dharma",
+      level: 1,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "4000+ audios on Bhakti, Azhwars, Acharyas, Scriptures, Festivals and more.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Explore the Library/i }),
+  ).toHaveAttribute("href", "/categories");
+  await expect(page.locator('img[src*="enpani-squirrel.png"]')).toBeVisible();
+});
+
+test("a visitor can search and open a real catalogue audio", async ({
+  page,
+}) => {
+  await page.goto("/search");
   await page
     .getByRole("searchbox", { name: /search the catalogue/i })
     .fill("Introduction");

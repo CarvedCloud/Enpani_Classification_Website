@@ -37,3 +37,9 @@ Search and unbuilt routes are visibly disabled rather than presented as working 
 ## Phase 8 implementation
 
 Not-found and source-unavailable states use the same calm editorial system, with clear recovery paths rather than technical details or a generic application error. Metadata and crawl files are intentionally content-neutral: they introduce no icons, artwork, social imagery, canonical domain, or factual Enpani claims that have not been supplied.
+
+## Homepage refresh
+
+The supplied flute-Krishna image is now a local homepage wallpaper, arranged to retain an uncluttered light reading area for the hero copy. The supplied squirrel is the Enpani brand mark in the header. The lock-up centers `AUDIO LIBRARY` and `Listen • Learn • Reflect • Live Dharma` beneath `ENPANI`.
+
+The homepage hero now leads with `Discover the Timeless Wisdom of Sanatana Dharma`, the approved `4000+ audios…` scope statement, and a direct `Explore the Library` route to the source-backed category directory. Search remains available from the header and dedicated search page, keeping the hero focused on discovery. Older source-pending status copy was updated to accurately disclose the current temporary shared YouTube placeholder.

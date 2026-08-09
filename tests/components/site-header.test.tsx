@@ -23,4 +23,15 @@ describe("SiteHeader", () => {
       screen.getAllByRole("button", { name: "New Arrivals is coming soon" })[0],
     ).toBeDisabled();
   });
+
+  it("uses the supplied squirrel mark and centered brand copy", () => {
+    render(<SiteHeader />);
+
+    expect(
+      document.querySelector('img[src*="enpani-squirrel.png"]'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Listen • Learn • Reflect • Live Dharma"),
+    ).toBeInTheDocument();
+  });
 });
