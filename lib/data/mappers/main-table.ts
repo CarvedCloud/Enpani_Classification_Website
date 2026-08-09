@@ -2,6 +2,7 @@ import { importedAudioSchema, type ImportedAudio } from "@/lib/domain/audio";
 
 export const MAIN_TABLE_HEADERS = {
   recordId: "Record ID",
+  audioNumber: "EnPani #",
   title: "Title",
   translatedTitle: "Translated",
   mainCategory: "Main Category",
@@ -15,6 +16,10 @@ export const MAIN_TABLE_HEADERS = {
   checkedBy: "Checked by",
   directAudioUrl: "Direct Audio URL",
   youtubeUrl: "YouTube URL",
+  videoLink: "Video Link",
+  collectionName: "Collection Name",
+  collectionPart: "Collection Part",
+  collectionPartOrder: "Collection Part Order",
   speaker: "Speaker",
   language: "Language",
   durationSeconds: "Duration Seconds",
@@ -99,16 +104,22 @@ export function mapMainTableRow(
     throw new Error(`Main Table row ${sourceRow} is missing a Title.`);
   }
 
+  const audioNumber = optionalText(row[MAIN_TABLE_HEADERS.audioNumber]);
   const sourceRecordId = optionalText(row[MAIN_TABLE_HEADERS.recordId]);
   const id = stableAudioId(sourceRecordId ?? `main-table-row:${sourceRow}`);
   const directAudioUrl = optionalText(row[MAIN_TABLE_HEADERS.directAudioUrl]);
-  const youtubeUrl = optionalText(row[MAIN_TABLE_HEADERS.youtubeUrl]);
+  const youtubeUrl =
+    optionalText(row[MAIN_TABLE_HEADERS.youtubeUrl]) ??
+    optionalText(row[MAIN_TABLE_HEADERS.videoLink]);
+  const collectionName = optionalText(row[MAIN_TABLE_HEADERS.collectionName]);
+  const collectionPart = optionalText(row[MAIN_TABLE_HEADERS.collectionPart]);
 
   return importedAudioSchema.parse({
     id,
     sourceRow,
     sourceReference: optionalText(sourceReference),
     sourceRecordId,
+    audioNumber,
     title,
     translatedTitle: optionalText(row[MAIN_TABLE_HEADERS.translatedTitle]),
     slug: createSlug(title, id),
@@ -140,6 +151,18 @@ export function mapMainTableRow(
           ]
         : []),
     ],
+    collectionMemberships:
+      collectionName && collectionPart
+        ? [
+            {
+              collectionName,
+              partName: collectionPart,
+              partOrder: optionalText(
+                row[MAIN_TABLE_HEADERS.collectionPartOrder],
+              ),
+            },
+          ]
+        : [],
     speaker: optionalText(row[MAIN_TABLE_HEADERS.speaker]),
     language: optionalText(row[MAIN_TABLE_HEADERS.language]),
     durationSeconds: parsePositiveInteger(

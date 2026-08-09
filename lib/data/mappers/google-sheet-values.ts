@@ -71,3 +71,43 @@ export function importGoogleSheetMainTable(
 
   return catalogue;
 }
+
+/**
+ * Imports the supplied public Enpani sheet. Its live Main Table currently
+ * keeps the EnPani number in its first, intentionally blank-headed column.
+ * We give that column an explicit mapping name at this boundary only; no UI
+ * code relies on a spreadsheet column position.
+ */
+export function importPublicEnpaniMainTable(
+  values: GoogleSheetValues,
+): ImportedAudio[] {
+  const [rawHeaders, ...rows] = values;
+  const headers = (rawHeaders?.map(cellText) ?? []).map((header, index) =>
+    index === 0 && !header.trim() ? MAIN_TABLE_HEADERS.audioNumber : header,
+  );
+
+  if (!headers.includes(MAIN_TABLE_HEADERS.title)) {
+    throw new Error(
+      "The public Enpani Main Table does not contain a Title column.",
+    );
+  }
+
+  if (!headers.includes(MAIN_TABLE_HEADERS.audioNumber)) {
+    throw new Error(
+      "The public Enpani Main Table does not contain an EnPani # column.",
+    );
+  }
+
+  const catalogue: ImportedAudio[] = [];
+
+  for (const [index, valuesRow] of rows.entries()) {
+    const sourceRow = index + 2;
+    const row = createNamedRow(headers, valuesRow);
+
+    if (!row[MAIN_TABLE_HEADERS.title]?.trim()) continue;
+
+    catalogue.push(mapMainTableRow(row, sourceRow));
+  }
+
+  return catalogue;
+}

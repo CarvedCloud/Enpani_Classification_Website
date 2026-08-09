@@ -65,4 +65,26 @@ describe("buildPrimaryTaxonomy", () => {
       totalItems: 3,
     });
   });
+
+  it("uses supplied category and subcategory order without merging source values", () => {
+    const taxonomy = buildPrimaryTaxonomy(
+      [
+        audio("one", "Second", "B"),
+        audio("two", "First", "Z"),
+        audio("three", "First", "A"),
+      ],
+      {
+        mainCategories: ["First", "Second"],
+        subcategoriesByMainCategory: { First: ["A", "Z"] },
+      },
+    );
+
+    expect(taxonomy.map((category) => category.name)).toEqual([
+      "First",
+      "Second",
+    ]);
+    expect(
+      taxonomy[0]?.subcategories.map((subcategory) => subcategory.name),
+    ).toEqual(["A", "Z"]);
+  });
 });

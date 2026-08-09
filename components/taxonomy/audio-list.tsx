@@ -19,6 +19,9 @@ export function AudioList({
       {audios.map((audio) => (
         <li key={audio.id} className="taxonomy-audio-item">
           <article>
+            {audio.audioNumber ? (
+              <p className="audio-number">Enpani #{audio.audioNumber}</p>
+            ) : null}
             <h3 className="taxonomy-audio-title">
               <Link href={`/audio/${audio.slug}` as Route}>{audio.title}</Link>
             </h3>
@@ -35,7 +38,9 @@ export function AudioList({
               </p>
             ) : null}
             <p className="taxonomy-audio-status">
-              Source enrichment will be added when approved.
+              {audio.sources.length
+                ? "Listening source available"
+                : "A listening source will be added when approved."}
             </p>
           </article>
         </li>

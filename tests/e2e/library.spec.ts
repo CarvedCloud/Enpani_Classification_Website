@@ -31,6 +31,12 @@ test("the home page presents the approved devotional-library hero", async ({
     page.getByRole("link", { name: /Explore the Library/i }),
   ).toHaveAttribute("href", "/categories");
   await expect(page.locator('img[src*="enpani-squirrel.png"]')).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Begin with these reflections" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Watch on YouTube" }).first(),
+  ).toHaveAttribute("href", "https://youtu.be/Ev8glKNEs5M");
 });
 
 test("a visitor can search and open a real catalogue audio", async ({
@@ -54,11 +60,7 @@ test("a visitor can search and open a real catalogue audio", async ({
   await expect(
     page.getByRole("heading", { name: "Introduction", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("link", {
-      name: "Watch on YouTube (temporary placeholder)",
-    }),
-  ).toHaveAttribute("href", "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  await expect(page.getByText("Enpani #2", { exact: true })).toBeVisible();
 });
 
 test("a visitor can browse a source-backed category to an audio", async ({
@@ -80,13 +82,11 @@ test("a visitor can browse a source-backed category to an audio", async ({
   ).toBeVisible();
 });
 
-test("collections retain an honest empty state until editorial data arrives", async ({
-  page,
-}) => {
+test("collections come from the live editorial mapping", async ({ page }) => {
   await page.goto("/collections");
 
   await expect(
-    page.getByRole("heading", { name: "Curated journeys are being prepared" }),
+    page.getByRole("link", { name: /The Art of a Beautiful Family/ }),
   ).toBeVisible();
 });
 

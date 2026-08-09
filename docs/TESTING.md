@@ -14,7 +14,7 @@ Current unit coverage checks:
 
 - exact Unicode preservation;
 - preservation of source classification values apart from allowed surrounding-whitespace trimming;
-- no invented audio sources for CSV rows;
+- no invented audio sources for blank source cells;
 - coexistence of direct and YouTube source records;
 - immutable Record ID preference and source-row fallback;
 - removal of editorial fields from public records;
@@ -32,12 +32,12 @@ Current unit coverage checks:
 - an empty local collection repository until editorial mappings are supplied.
 - direct-source selection, YouTube-source selection, and safe duration formatting;
 - direct playback activation through the shared native player, and YouTube-only external behaviour without a playback control.
-- Google Main Table header validation, immutable Record ID requirements, duplicate identity rejection, and source enrichment mapping;
-- complete versus partial Google configuration, server-only private-key newline normalization, and revalidation-secret verification.
+- public Main Table EnPani # identity, Video Link, source enrichment, and explicit collection-membership mapping;
+- public Visualization-feed parsing, exact Unicode preservation, Group Headings category/subcategory ordering, collection parts, featured YouTube entries, and revalidation-secret verification.
 - public-site URL validation so canonical indexing cannot activate on an unknown domain;
-- browser journeys for home search, category browsing, audio detail, current collection empty state, and mobile navigation;
+- browser journeys for home featured audio, search, category browsing, audio detail with Enpani number, live collections, and mobile navigation;
 - automated axe checks for serious and critical accessibility violations on representative public pages.
 
-The current supplied CSV has no direct source URLs or collection mappings, so browser tests intentionally verify the honest source-pending and collection-pending states. When approved data arrives, add direct playback and collection-part journeys using that supplied data. Every defect receives a regression test.
+The deployed browser journeys use the supplied public Sheet. The older local CSV remains a fixture for importer regression tests. Add a direct-playback journey only once the Sheet supplies an approved Direct Audio URL. Every defect receives a regression test.
 
 Playwright uses `127.0.0.1` locally; that development-only origin is listed in Next's `allowedDevOrigins` so browser tests can load Next development assets. It does not affect deployed production origins.

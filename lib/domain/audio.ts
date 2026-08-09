@@ -13,6 +13,13 @@ export const audioSourceSchema = z.object({
   mediaType: z.string().min(1).optional(),
 });
 
+/** An explicit editorial membership; it is never derived from taxonomy text. */
+export const audioCollectionMembershipSchema = z.object({
+  collectionName: z.string().min(1),
+  partName: z.string().min(1),
+  partOrder: z.string().min(1).optional(),
+});
+
 export const editorialMetadataSchema = z.object({
   comments: z.string().min(1).optional(),
   volunteerName: z.string().min(1).optional(),
@@ -24,6 +31,7 @@ export const importedAudioSchema = z.object({
   sourceRow: z.number().int().positive(),
   sourceReference: z.string().min(1).optional(),
   sourceRecordId: z.string().min(1).optional(),
+  audioNumber: z.string().min(1).optional(),
   title: z.string().min(1),
   translatedTitle: z.string().min(1).optional(),
   slug: z.string().min(1),
@@ -36,6 +44,7 @@ export const importedAudioSchema = z.object({
   question: z.string().min(1).optional(),
   tags: z.array(z.string().min(1)).default([]),
   sources: z.array(audioSourceSchema).default([]),
+  collectionMemberships: z.array(audioCollectionMembershipSchema).default([]),
 
   speaker: z.string().min(1).optional(),
   language: z.string().min(1).optional(),
@@ -54,14 +63,24 @@ export const importedAudioSchema = z.object({
 });
 
 export type AudioSource = z.infer<typeof audioSourceSchema>;
+export type AudioCollectionMembership = z.infer<
+  typeof audioCollectionMembershipSchema
+>;
 export type ImportedAudio = z.infer<typeof importedAudioSchema>;
 export type EditorialMetadata = z.infer<typeof editorialMetadataSchema>;
 
 /** Fields deliberately excluded from browser catalogue payloads. */
 export type PublicAudio = Omit<
   ImportedAudio,
-  "sourceRow" | "sourceReference" | "sourceRecordId" | "editorial"
->;
+  | "sourceRow"
+  | "sourceReference"
+  | "sourceRecordId"
+  | "editorial"
+  | "collectionMemberships"
+> & {
+  /** Optional in callers that construct legacy fixture records. */
+  collectionMemberships?: AudioCollectionMembership[];
+};
 
 export function toPublicAudio(audio: ImportedAudio): PublicAudio {
   const publicAudio = { ...audio };

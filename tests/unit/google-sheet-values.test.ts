@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { importGoogleSheetMainTable } from "@/lib/data/mappers/google-sheet-values";
+import {
+  importGoogleSheetMainTable,
+  importPublicEnpaniMainTable,
+} from "@/lib/data/mappers/google-sheet-values";
 import { toPublicAudio } from "@/lib/domain/audio";
 
 describe("Google Main Table import", () => {
@@ -69,5 +72,45 @@ describe("Google Main Table import", () => {
     expect(() => importGoogleSheetMainTable([["Title"], ["A title"]])).toThrow(
       "requires an immutable Record ID column",
     );
+  });
+
+  it("maps the public live sheet's EnPani number and collection fields", () => {
+    const [audio] = importPublicEnpaniMainTable([
+      [
+        "",
+        "Title",
+        "Translated",
+        "Main Category",
+        "Subcategory",
+        "Video Link",
+        "Collection Name",
+        "Collection Part",
+        "Collection Part Order",
+      ],
+      [
+        "130",
+        "Include God In The Game",
+        "Include God In The Game",
+        "Bhagawan",
+        "Bhakti",
+        "https://youtu.be/example",
+        "The Art of a Beautiful Family",
+        "6. Sattva Guna + Krishna = Success",
+        "6.1",
+      ],
+    ]);
+
+    expect(audio).toMatchObject({
+      audioNumber: "130",
+      mainCategory: "Bhagawan",
+      sources: [{ kind: "youtube", url: "https://youtu.be/example" }],
+      collectionMemberships: [
+        {
+          collectionName: "The Art of a Beautiful Family",
+          partName: "6. Sattva Guna + Krishna = Success",
+          partOrder: "6.1",
+        },
+      ],
+    });
   });
 });

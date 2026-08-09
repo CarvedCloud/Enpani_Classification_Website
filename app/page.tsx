@@ -1,6 +1,11 @@
+import Image from "next/image";
 import Link from "next/link";
 
-export default function HomePage() {
+import { liveLibraryRepository } from "@/lib/data/live-library-repository";
+
+export default async function HomePage() {
+  const { featuredAudios } = await liveLibraryRepository.get();
+
   return (
     <main id="main-content" className="home-shell">
       <section className="hero" aria-labelledby="hero-title">
@@ -18,7 +23,59 @@ export default function HomePage() {
             Explore the Library <span aria-hidden="true">›</span>
           </Link>
         </div>
+        <div className="hero-mobile-artwork" aria-hidden="true">
+          <Image
+            src="/images/flute-krishna-hero.png"
+            alt=""
+            fill
+            priority
+            sizes="(max-width: 640px) 100vw, 1px"
+          />
+        </div>
       </section>
+
+      {featuredAudios.length ? (
+        <section
+          className="featured-section"
+          aria-labelledby="featured-audios-heading"
+        >
+          <div className="section-intro featured-intro">
+            <div>
+              <p className="eyebrow">Featured listening</p>
+              <h2 id="featured-audios-heading" className="section-heading">
+                Begin with these reflections
+              </h2>
+            </div>
+            <p className="section-copy">
+              Selected in the live Enpani editorial sheet.
+            </p>
+          </div>
+          <div className="featured-audio-grid">
+            {featuredAudios.map(({ id, audio, youtubeUrl }) => (
+              <article key={id} className="featured-audio-card">
+                <p className="audio-number">
+                  {audio.audioNumber
+                    ? `Enpani #${audio.audioNumber}`
+                    : "Featured Enpani"}
+                </p>
+                <h3>{audio.title}</h3>
+                {audio.translatedTitle &&
+                audio.translatedTitle !== audio.title ? (
+                  <p className="featured-audio-translation">
+                    {audio.translatedTitle}
+                  </p>
+                ) : null}
+                <div className="featured-audio-actions">
+                  <Link href={`/audio/${audio.slug}`}>View Enpani</Link>
+                  <a href={youtubeUrl} target="_blank" rel="noreferrer">
+                    Watch on YouTube
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="discovery-section" aria-labelledby="discovery-title">
         <div className="section-intro">
@@ -42,8 +99,8 @@ export default function HomePage() {
             <p className="card-kicker">Explore by subject</p>
             <h3 className="card-title">Categories</h3>
             <p className="card-copy">
-              Primary category and subcategory browsing is driven directly by
-              the supplied classification data.
+              Main Category and Subcategory browsing follows the live editorial
+              sheet, including its supplied display order.
             </p>
           </Link>
           <Link
@@ -53,16 +110,16 @@ export default function HomePage() {
             <p className="card-kicker">Explore with intention</p>
             <h3 className="card-title">Collections</h3>
             <p className="card-copy">
-              Curated journeys and their ordered parts will remain distinct from
-              the catalogue taxonomy.
+              Curated journeys and their ordered parts remain distinct from the
+              catalogue taxonomy.
             </p>
           </Link>
           <article className="discovery-card">
             <p className="card-kicker">Listen with ease</p>
             <h3 className="card-title">Sources</h3>
             <p className="card-copy">
-              Approved entries may offer direct playback, YouTube viewing, or
-              both. The current shared YouTube link is a temporary placeholder.
+              Entries may offer direct playback, YouTube viewing, or both when a
+              source is present in the live editorial data.
             </p>
           </article>
         </div>
@@ -70,9 +127,9 @@ export default function HomePage() {
 
       <aside className="readiness-note" aria-label="Catalogue status">
         <div className="readiness-note-inner">
-          The current local catalogue uses a clearly labelled temporary YouTube
-          placeholder. No speakers, artwork, category shortcuts, or collection
-          data has been invented.
+          The catalogue, collection mappings, featured links, and category order
+          refresh automatically from the Enpani Google Sheet. No internal
+          volunteer or review fields are published.
         </div>
       </aside>
     </main>

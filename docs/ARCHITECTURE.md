@@ -9,14 +9,14 @@ Routes and components
         ↓
 Domain services (taxonomy, search, collections, player)
         ↓
-AudioRepository interface
-        ├── local fixture implementation
-        └── Google Sheets implementation (Phase 7)
+Live library repository
+        ├── public Google Sheets `Main Table`
+        └── public Google Sheets `Group Headings`
         ↓
 Header-based mapper and Zod validation
 ```
 
-Server Components are the default. The future player, menus, and search controls are client components. Google Sheets code will live in server-only modules and is never imported by client components.
+Server Components are the default. The player, menus, and search controls are client components. Public Google Sheets reads live in server-only modules and are never imported by client components.
 
 Phase 2 adds the shared `SiteHeader` and `SiteFooter` layout components. `SiteHeader` is a narrowly scoped client component because its mobile menu has local interactive state; the homepage remains a Server Component.
 
@@ -31,11 +31,13 @@ Phase 6 adds a client-side `AudioPlayerProvider` at the root layout. It owns one
 
 The mapper does not contain spreadsheet column letters, and no component knows Sheet headers.
 
-## Local CSV repository
+## Live Sheet repository
 
-Phase 3 adds `LocalCsvAudioRepository`, backed by the supplied `Enpani Classification - Main Table.csv`. Its parser reads the physical 19-column CSV safely, maps only the named per-audio headers, and ignores repeated blank helper/configuration columns. The first unnamed field is retained as an internal `sourceReference`, not an application identity. The repository emits `PublicAudio` only.
+`getLiveEnpaniLibraryContent` reads the supplied public `Main Table` and `Group Headings` tabs together, validates the source-backed public projection, and caches it for 15 minutes. It returns audios, exact editorial collections, featured audio links, and ordering metadata as one consistent snapshot.
 
-The primary-taxonomy service derives Main Category → Subcategory at request/build time while preserving source first-seen order and exact values. Its route slugs include a deterministic suffix so source variants cannot collide. Unclassified records remain in the underlying catalogue but are absent from the public category directory by design.
+The Main Table’s first currently blank-headed column is mapped at the repository boundary as `EnPani #`; it is public and displayed wherever supplied. The current Sheet has a duplicate number (`288`) and a blank number row, so it is not used as internal identity. A future immutable Record ID will replace the row-based migration identity without changing the UI contract.
+
+The primary-taxonomy service derives Main Category → Subcategory while preserving exact values. It applies only the explicit Group Headings order for values that match exactly, then retains any otherwise-unconfigured source values in first-seen order. Unclassified records remain in the underlying catalogue but are absent from the public category directory by design.
 
 ## Search
 
@@ -45,9 +47,9 @@ The search route returns only one paginated page of public records. It has no cl
 
 ## Collections
 
-Phase 5 adds a distinct `CollectionRepository` and local `content/collections.json` source. This source is intentionally an empty array until approved editorial mappings arrive. It is not generated from Main Category, Subcategory, Main Group, or Sub Group.
+Collections are derived from the explicit Group Headings Collection Name/Parts configuration and exact Main Table Collection Name/Part memberships. They are not generated from Main Category, Subcategory, Main Group, or Sub Group.
 
-Collection configuration is validated for duplicate IDs/slugs, matching part ownership, and explicit positive part ordering. Collection parts refer to application audio IDs only; resolution maintains the editorially supplied part and audio order. `/collections` uses an honest empty state until published data exists, while `/collections/[collectionSlug]` is ready to render future journeys.
+Collection configuration is validated for unique IDs/slugs, matching part ownership, and explicit positive part ordering. Collection parts refer to source-backed application audio IDs only; resolution maintains the editorially supplied part and audio order. `/collections` and `/collections/[collectionSlug]` render the live editorial journeys.
 
 ## Audio details and playback
 
@@ -61,11 +63,9 @@ At 5,000+ records, the server will cache one validated catalogue snapshot and se
 
 ## Live Google Sheets
 
-Phase 7 adds `GoogleSheetsAudioRepository`, using Google's official Node.js client only in server-only modules. It reads a configured Main Table with the read-only Sheets scope, validates every record through the same mapping boundary, and caches the public projection for one hour using Next's `unstable_cache` with the `enpani-catalogue` tag.
+The present integration reads the public Sheet’s Visualization feed server-side—therefore it has no service account and no credential to expose. It fetches Main Table and Group Headings in parallel, caches the validated library with Next `unstable_cache` for 15 minutes, and labels it with `enpani-live-library` for protected on-demand invalidation.
 
-`catalogueRepository` selects the live repository only when all required Google variables are configured. If none are configured, it continues using the supplied local CSV. A partial configuration fails fast rather than silently publishing stale local content. Live imports require a nonblank, unique immutable `Record ID` for every titled row.
-
-`POST /api/revalidate` accepts only `Authorization: Bearer <REVALIDATION_SECRET>`. It uses the catalogue tag plus route invalidation to refresh pages after a confirmed Sheet update; it returns no catalogue or credential data.
+`POST /api/revalidate` accepts only `Authorization: Bearer <REVALIDATION_SECRET>`. It invalidates the live-library tag plus library routes after a confirmed edit; it returns no catalogue, source data, or credential data.
 
 ## Production quality
 

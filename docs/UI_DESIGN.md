@@ -26,9 +26,9 @@ Search and unbuilt routes are visibly disabled rather than presented as working 
 
 `/search` uses the same visual language for an accessible search field, source-backed select filters, result counts, empty states, and paginated title results. It does not imitate a music-player interface or reveal private editorial fields.
 
-## Phase 5 implementation
+## Collections implementation
 
-`/collections` presents collections as editorial journeys, with a calm empty state until approved collection data is supplied. Future collection cards and detail pages distinguish ordered parts from topic/category browsing; they do not visually or structurally collapse collections into taxonomy.
+`/collections` presents the approved live editorial journeys and their ordered parts. They remain visibly distinct from topic/category browsing; the layout does not collapse collections into taxonomy.
 
 ## Phase 6 implementation
 
@@ -42,4 +42,8 @@ Not-found and source-unavailable states use the same calm editorial system, with
 
 The supplied flute-Krishna image is now a local homepage wallpaper, arranged to retain an uncluttered light reading area for the hero copy. The supplied squirrel is the Enpani brand mark in the header. The lock-up centers `AUDIO LIBRARY` and `Listen • Learn • Reflect • Live Dharma` beneath `ENPANI`.
 
-The homepage hero now leads with `Discover the Timeless Wisdom of Sanatana Dharma`, the approved `4000+ audios…` scope statement, and a direct `Explore the Library` route to the source-backed category directory. Search remains available from the header and dedicated search page, keeping the hero focused on discovery. Older source-pending status copy was updated to accurately disclose the current temporary shared YouTube placeholder.
+The homepage hero now leads with `Discover the Timeless Wisdom of Sanatana Dharma`, the approved `4000+ audios…` scope statement, and a direct `Explore the Library` route to the source-backed category directory. Its display type was reduced for a calmer reading scale. Search remains available from the header and dedicated search page, keeping the hero focused on discovery.
+
+On phones, the hero deliberately switches from a cropped wallpaper to a two-part composition: readable ivory copy first, then the complete Krishna image in a dedicated landscape artwork panel. This preserves the figure rather than cutting it off in a vertical crop. The header tagline has also been slightly enlarged while remaining below the `ENPANI` wordmark in hierarchy.
+
+The live featured-audio strip follows the hero. It uses the three supplied Group Headings records, presents their Enpani numbers, and offers both an internal record route and an external YouTube action.

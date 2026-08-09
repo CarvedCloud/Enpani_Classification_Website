@@ -13,6 +13,11 @@ export type TaxonomyCategory = {
   subcategories: TaxonomySubcategory[];
 };
 
+export type PrimaryTaxonomyOrdering = {
+  mainCategories: readonly string[];
+  subcategoriesByMainCategory: Readonly<Record<string, readonly string[]>>;
+};
+
 function identifierHash(value: string): string {
   let hash = 2166136261;
 
@@ -49,6 +54,7 @@ export function taxonomyValueSlug(
  */
 export function buildPrimaryTaxonomy(
   audios: readonly PublicAudio[],
+  ordering?: PrimaryTaxonomyOrdering,
 ): TaxonomyCategory[] {
   const categoryAudios = new Map<string, PublicAudio[]>();
 
@@ -62,33 +68,68 @@ export function buildPrimaryTaxonomy(
     categoryAudios.set(audio.mainCategory, audiosInCategory);
   }
 
-  return [...categoryAudios].map(([name, audiosInCategory]) => {
-    const subcategoryAudios = new Map<string, PublicAudio[]>();
+  const sourceCategories = [...categoryAudios];
+  const mainCategoryOrder = new Map(
+    (ordering?.mainCategories ?? []).map((name, index) => [name, index]),
+  );
 
-    for (const audio of audiosInCategory) {
-      if (!audio.subcategory) {
-        continue;
+  return sourceCategories
+    .map(([name, audiosInCategory], sourceIndex) => ({
+      name,
+      audiosInCategory,
+      sourceIndex,
+    }))
+    .sort(
+      (left, right) =>
+        (mainCategoryOrder.get(left.name) ?? Number.MAX_SAFE_INTEGER) -
+          (mainCategoryOrder.get(right.name) ?? Number.MAX_SAFE_INTEGER) ||
+        left.sourceIndex - right.sourceIndex,
+    )
+    .map(({ name, audiosInCategory }) => {
+      const subcategoryAudios = new Map<string, PublicAudio[]>();
+      const configuredSubcategoryOrder = new Map(
+        (ordering?.subcategoriesByMainCategory[name] ?? []).map(
+          (subcategoryName, index) => [subcategoryName, index],
+        ),
+      );
+
+      for (const audio of audiosInCategory) {
+        if (!audio.subcategory) {
+          continue;
+        }
+
+        const audiosInSubcategory =
+          subcategoryAudios.get(audio.subcategory) ?? [];
+        audiosInSubcategory.push(audio);
+        subcategoryAudios.set(audio.subcategory, audiosInSubcategory);
       }
 
-      const audiosInSubcategory =
-        subcategoryAudios.get(audio.subcategory) ?? [];
-      audiosInSubcategory.push(audio);
-      subcategoryAudios.set(audio.subcategory, audiosInSubcategory);
-    }
-
-    return {
-      name,
-      slug: taxonomyValueSlug(name, "category"),
-      audioCount: audiosInCategory.length,
-      subcategories: [...subcategoryAudios].map(
-        ([subcategoryName, audiosInSubcategory]) => ({
-          name: subcategoryName,
-          slug: taxonomyValueSlug(subcategoryName, "subcategory"),
-          audioCount: audiosInSubcategory.length,
-        }),
-      ),
-    };
-  });
+      return {
+        name,
+        slug: taxonomyValueSlug(name, "category"),
+        audioCount: audiosInCategory.length,
+        subcategories: [...subcategoryAudios]
+          .map(([subcategoryName, audiosInSubcategory], sourceIndex) => ({
+            subcategoryName,
+            audiosInSubcategory,
+            sourceIndex,
+          }))
+          .sort((left, right) => {
+            return (
+              (configuredSubcategoryOrder.get(left.subcategoryName) ??
+                Number.MAX_SAFE_INTEGER) -
+                (configuredSubcategoryOrder.get(right.subcategoryName) ??
+                  Number.MAX_SAFE_INTEGER) ||
+              left.sourceIndex - right.sourceIndex
+            );
+          })
+          .map(({ subcategoryName, audiosInSubcategory }) => ({
+            name: subcategoryName,
+            slug: taxonomyValueSlug(subcategoryName, "subcategory"),
+            audioCount: audiosInSubcategory.length,
+          })),
+      };
+    });
 }
 
 export function findCategoryBySlug(

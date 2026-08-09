@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { CollectionCard } from "@/components/collections/collection-card";
-import { localCollectionRepository } from "@/lib/data/local/local-collection-repository";
+import { liveLibraryRepository } from "@/lib/data/live-library-repository";
 
 export const metadata: Metadata = {
   title: "Collections",
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CollectionsPage() {
-  const collections = await localCollectionRepository.getAll();
+  const { collections } = await liveLibraryRepository.get();
 
   return (
     <main id="main-content" className="catalogue-page collections-page">

@@ -128,7 +128,7 @@ input {
   display: block;
   margin-top: 0.3rem;
   color: var(--enpani-muted);
-  font-size: 0.48rem;
+  font-size: 0.58rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1.2;
@@ -240,6 +240,11 @@ input {
     url("/images/flute-krishna-hero.png") center center / cover no-repeat;
 }
 
+.hero-mobile-artwork {
+  position: relative;
+  display: none;
+}
+
 .hero-copy {
   display: flex;
   width: min(100%, 48rem);
@@ -271,7 +276,7 @@ input {
   max-width: 10ch;
   margin: 0;
   color: var(--enpani-maroon);
-  font-size: clamp(3rem, 5.8vw, 5.4rem);
+  font-size: clamp(2.7rem, 4.7vw, 4.45rem);
   font-weight: 500;
   letter-spacing: -0.045em;
   line-height: 0.98;
@@ -322,6 +327,92 @@ input {
 }
 
 .hero-library-link:focus-visible {
+  outline: 3px solid var(--enpani-gold);
+  outline-offset: 3px;
+}
+
+.featured-section {
+  max-width: 90rem;
+  margin: 0 auto;
+  padding: clamp(3.5rem, 7vw, 6rem) clamp(1.25rem, 4vw, 3rem) 0;
+}
+
+.featured-intro {
+  margin-bottom: 1.75rem;
+}
+
+.featured-audio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.featured-audio-card {
+  display: flex;
+  min-height: 14rem;
+  flex-direction: column;
+  border: 1px solid var(--enpani-border);
+  border-top: 3px solid var(--enpani-gold);
+  border-radius: 0.9rem;
+  background:
+    linear-gradient(135deg, rgb(255 253 248 / 97%), rgb(248 239 218 / 88%)),
+    url("/images/flute-krishna-hero.png") right center / cover;
+  padding: 1.35rem;
+  box-shadow: var(--enpani-shadow);
+}
+
+.audio-number {
+  margin: 0 0 0.55rem;
+  color: var(--enpani-gold);
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.featured-audio-card h3 {
+  max-width: 19rem;
+  margin: 0;
+  color: var(--enpani-maroon);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.35rem;
+  font-weight: 500;
+  line-height: 1.18;
+}
+
+.featured-audio-translation {
+  margin: 0.6rem 0 0;
+  color: var(--enpani-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.featured-audio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: auto;
+  padding-top: 1.25rem;
+}
+
+.featured-audio-actions a {
+  border: 1px solid var(--enpani-maroon);
+  border-radius: 0.45rem;
+  background: var(--enpani-maroon);
+  padding: 0.58rem 0.75rem;
+  color: white;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.featured-audio-actions a:last-child {
+  border-color: var(--enpani-gold-soft);
+  background: var(--enpani-paper);
+  color: var(--enpani-maroon);
+}
+
+.featured-audio-actions a:focus-visible {
   outline: 3px solid var(--enpani-gold);
   outline-offset: 3px;
 }
@@ -1506,11 +1597,11 @@ input {
   }
 
   .brand-tagline {
-    font-size: 0.4rem;
+    font-size: 0.5rem;
   }
 
   .hero-title {
-    font-size: clamp(2.85rem, 15vw, 4.2rem);
+    font-size: clamp(2.35rem, 11.5vw, 3.1rem);
   }
 
   .search-panel {
@@ -1524,14 +1615,48 @@ input {
   }
 
   .hero {
-    min-height: 39rem;
-    background-position: 67% center;
+    display: block;
+    min-height: 0;
+    background: var(--enpani-ivory);
   }
 
   .hero-copy {
-    width: min(100%, 29rem);
-    padding-top: 4rem;
-    padding-bottom: 4rem;
+    width: 100%;
+    padding-top: 3.25rem;
+    padding-bottom: 2.5rem;
+  }
+
+  .hero-mobile-artwork {
+    position: relative;
+    display: block;
+    min-height: 15rem;
+    overflow: hidden;
+    background: #9b672a;
+  }
+
+  .hero-mobile-artwork::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, rgb(56 30 10 / 28%), transparent 45%);
+    content: "";
+    pointer-events: none;
+  }
+
+  .hero-mobile-artwork img {
+    object-fit: contain;
+    object-position: center;
+  }
+
+  .featured-section {
+    padding-top: 3rem;
+  }
+
+  .featured-audio-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .featured-audio-card {
+    min-height: 12rem;
   }
 
   .section-intro,

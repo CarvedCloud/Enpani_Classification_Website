@@ -200,7 +200,12 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
             {isExpanded ? "Minimize player" : "Expand player"}
           </button>
           <div className="global-player-track">
-            <p className="global-player-title">{currentAudio.title}</p>
+            <p className="global-player-title">
+              {currentAudio.audioNumber
+                ? `Enpani #${currentAudio.audioNumber} · `
+                : ""}
+              {currentAudio.title}
+            </p>
             {currentAudio.translatedTitle &&
             currentAudio.translatedTitle !== currentAudio.title ? (
               <p>{currentAudio.translatedTitle}</p>

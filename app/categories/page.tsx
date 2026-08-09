@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { CategoryCard } from "@/components/taxonomy/category-card";
-import { catalogueRepository } from "@/lib/data/catalogue-repository";
+import { liveLibraryRepository } from "@/lib/data/live-library-repository";
 import { buildPrimaryTaxonomy } from "@/lib/taxonomy/primary-taxonomy";
 
 export const metadata: Metadata = {
@@ -11,8 +11,11 @@ export const metadata: Metadata = {
 };
 
 export default async function CategoriesPage() {
-  const catalogue = await catalogueRepository.getAll();
-  const categories = buildPrimaryTaxonomy(catalogue);
+  const library = await liveLibraryRepository.get();
+  const categories = buildPrimaryTaxonomy(
+    library.audios,
+    library.taxonomyOrdering,
+  );
 
   return (
     <main id="main-content" className="catalogue-page">

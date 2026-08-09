@@ -92,7 +92,11 @@ export default async function AudioPage({ params }: AudioPageProps) {
           <span>EN</span>
         </div>
         <div className="audio-detail-copy">
-          <p className="eyebrow">Enpani audio</p>
+          <p className="eyebrow">
+            {audio.audioNumber
+              ? `Enpani #${audio.audioNumber}`
+              : "Enpani audio"}
+          </p>
           <h1 className="catalogue-title">{audio.title}</h1>
           {audio.translatedTitle && audio.translatedTitle !== audio.title ? (
             <p className="audio-detail-translation">{audio.translatedTitle}</p>
@@ -170,7 +174,12 @@ export default async function AudioPage({ params }: AudioPageProps) {
             {relatedAudios.map((relatedAudio) => (
               <li key={relatedAudio.id}>
                 <Link href={`/audio/${relatedAudio.slug}` as Route}>
-                  <span>{relatedAudio.title}</span>
+                  <span>
+                    {relatedAudio.audioNumber
+                      ? `Enpani #${relatedAudio.audioNumber} · `
+                      : ""}
+                    {relatedAudio.title}
+                  </span>
                   {relatedAudio.translatedTitle &&
                   relatedAudio.translatedTitle !== relatedAudio.title ? (
                     <small>{relatedAudio.translatedTitle}</small>

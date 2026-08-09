@@ -4,23 +4,20 @@ import { notFound } from "next/navigation";
 
 import { AudioList } from "@/components/taxonomy/audio-list";
 import { resolveCollectionParts } from "@/lib/collections/collection-service";
-import { localCollectionRepository } from "@/lib/data/local/local-collection-repository";
-import { catalogueRepository } from "@/lib/data/catalogue-repository";
+import { liveLibraryRepository } from "@/lib/data/live-library-repository";
 
 type CollectionPageProps = {
   params: Promise<{ collectionSlug: string }>;
 };
 
-export async function generateStaticParams() {
-  const collections = await localCollectionRepository.getAll();
-  return collections.map((collection) => ({ collectionSlug: collection.slug }));
-}
-
 export async function generateMetadata({
   params,
 }: CollectionPageProps): Promise<Metadata> {
   const { collectionSlug } = await params;
-  const collection = await localCollectionRepository.getBySlug(collectionSlug);
+  const { collections } = await liveLibraryRepository.get();
+  const collection = collections.find(
+    (candidate) => candidate.slug === collectionSlug,
+  );
 
   return collection
     ? {
@@ -34,12 +31,14 @@ export async function generateMetadata({
 
 export default async function CollectionPage({ params }: CollectionPageProps) {
   const { collectionSlug } = await params;
-  const collection = await localCollectionRepository.getBySlug(collectionSlug);
+  const library = await liveLibraryRepository.get();
+  const collection = library.collections.find(
+    (candidate) => candidate.slug === collectionSlug,
+  );
 
   if (!collection) notFound();
 
-  const catalogue = await catalogueRepository.getAll();
-  const parts = resolveCollectionParts(collection, catalogue);
+  const parts = resolveCollectionParts(collection, library.audios);
 
   return (
     <main id="main-content" className="catalogue-page collection-page">

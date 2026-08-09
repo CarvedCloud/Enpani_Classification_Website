@@ -1,6 +1,6 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 
-import { CATALOGUE_CACHE_TAG } from "@/lib/data/google/google-sheets-audio-repository";
+import { LIVE_LIBRARY_CACHE_TAG } from "@/lib/data/google/live-enpani-library";
 import { isValidRevalidationSecret } from "@/lib/data/google/revalidation-auth";
 
 export const runtime = "nodejs";
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     );
   }
 
-  revalidateTag(CATALOGUE_CACHE_TAG, "max");
+  revalidateTag(LIVE_LIBRARY_CACHE_TAG, "max");
   revalidatePath("/");
   revalidatePath("/categories");
   revalidatePath("/search");

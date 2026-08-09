@@ -1,20 +1,23 @@
 import "server-only";
 
-import { getGoogleSheetsConfiguration } from "@/lib/data/google/google-sheets-client";
-import { GoogleSheetsAudioRepository } from "@/lib/data/google/google-sheets-audio-repository";
-import { localCsvAudioRepository } from "@/lib/data/local/local-csv-audio-repository";
+import { getLiveEnpaniLibraryContent } from "@/lib/data/google/live-enpani-library";
 import type { AudioRepository } from "@/lib/data/repositories/audio-repository";
 
-const googleSheetsConfiguration = getGoogleSheetsConfiguration();
+/** The public live Sheet is the current catalogue source. */
+export const catalogueRepository: AudioRepository = {
+  async getAll() {
+    return (await getLiveEnpaniLibraryContent()).audios;
+  },
+  async getById(id) {
+    return (await this.getAll()).find((audio) => audio.id === id) ?? null;
+  },
+  async getBySlug(slug) {
+    return (await this.getAll()).find((audio) => audio.slug === slug) ?? null;
+  },
+  async search(query) {
+    const { searchAudios } = await import("@/lib/search/catalogue-search");
+    return searchAudios(await this.getAll(), query);
+  },
+};
 
-/**
- * The app uses the supplied CSV until all live Sheet variables are set. It
- * never falls back after detecting a partial live configuration.
- */
-export const catalogueRepository: AudioRepository = googleSheetsConfiguration
-  ? new GoogleSheetsAudioRepository(googleSheetsConfiguration)
-  : localCsvAudioRepository;
-
-export const catalogueSource = googleSheetsConfiguration
-  ? "google-sheets"
-  : "local-csv";
+export const catalogueSource = "public-google-sheets";

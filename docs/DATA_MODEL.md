@@ -9,7 +9,15 @@ Main Category → Subcategory     (primary public browsing taxonomy)
 Main Group    → Sub Group       (secondary metadata)
 ```
 
-Collections are not classification. A collection holds ordered parts, and parts reference `Audio.id` values.
+Collections are not classification. A collection holds ordered parts, and parts reference `Audio.id` values. In the live Sheet, each audio’s explicit collection membership is preserved as:
+
+```ts
+type AudioCollectionMembership = {
+  collectionName: string;
+  partName: string;
+  partOrder?: string;
+};
+```
 
 ## Audio sources
 
@@ -29,27 +37,27 @@ An audio may have zero sources while enrichment is pending, one direct source, o
 
 The Phase 6 player owns one native audio element in the browser and receives the selected public record plus its direct-playable queue. Direct and YouTube URLs are never inferred from titles or taxonomy. Other future source kinds remain valid records but require an explicit UI handler before they are displayed as actions.
 
-The current CSV has no source columns, so its records map to `sources: []`. No placeholder URLs are created.
+The current live `Main Table` has `Video Link`, which maps to `youtube`. It may later supply `Direct Audio URL` and/or `YouTube URL`; neither source is invented when a cell is blank.
 
 ## Imported and public records
 
 `ImportedAudio` holds source-aware information, optional future enrichment (speaker, language, duration, artwork, description, dates, scripture, occasion, flags), and an `editorial` object.
 
-`PublicAudio` excludes `sourceRow`, `sourceReference`, `sourceRecordId`, and all editorial metadata. In particular, Volunteer Name and Checked by never reach client payloads.
+`PublicAudio` excludes `sourceRow`, `sourceReference`, `sourceRecordId`, and all editorial metadata. In particular, Volunteer Name and Checked by never reach client payloads. `audioNumber` (the live `EnPani #`) and explicit collection memberships are public display data.
 
 ## IDs and source integrity
 
-The planned Google Sheet should include an immutable `Record ID` field. It determines the stable application ID even if a Sheet row moves. Before that field exists, the importer uses a deterministic source-row fallback; it is explicitly a migration bridge, not a long-term identity strategy.
+The planned Google Sheet should include an immutable `Record ID` field. It determines the stable application ID even if a Sheet row moves. `EnPani #` is display data rather than identity for the current public Main Table because the supplied Sheet currently contains duplicate `288` and a blank number row; the importer uses a deterministic source-row migration identity until Record ID is supplied.
 
-The live Google adapter requires `Record ID` rather than using the fallback. It rejects missing or duplicate IDs before a catalogue can be served. Recommended enrichment headers are `Direct Audio URL`, `YouTube URL`, `Speaker`, `Language`, `Duration Seconds`, `Description`, `Artwork URL`, `Scripture`, and `Occasion`. Only populated, valid values enter public records; the source model creates no placeholders.
+Recommended enrichment headers are `Direct Audio URL`, `YouTube URL`, `Speaker`, `Language`, `Duration Seconds`, `Description`, `Artwork URL`, `Scripture`, and `Occasion`. Only populated, valid values enter public records; the source model creates no placeholders.
 
 The current CSV's first unnamed value is stored only as `sourceReference`. The inspected source explicitly says it is not a stable public ID, so it is not used for URLs or collection relationships.
 
 ## Collections
 
-Collections are a separately supplied editorial configuration, not fields inferred from the CSV. Each `Collection` has an ID, name, slug, optional description/cover, optional explicit collection sort order, and ordered `CollectionPart[]`. Each part has a positive `sortOrder` and explicit `audioIds` that will refer to immutable `Record ID`-derived application IDs once those are available in the Sheet.
+Collections are separately supplied editorial configuration, not fields inferred from the CSV or taxonomy. The live `Group Headings` tab supplies the Collection Name and ordered Collection Parts; the live Main Table supplies exact audio membership. Each generated `Collection` has an ID, name, slug, sort order, and ordered `CollectionPart[]`. Each part has a positive `sortOrder` and explicit source-backed `audioIds`.
 
-The current `content/collections.json` is deliberately empty. It is a valid no-content state, not a missing data workaround.
+The older `content/collections.json` is retained only as a local fixture; it is not the live collection source.
 
 Source display values retain their spelling, case, and Unicode. Only surrounding whitespace is trimmed during import. Search normalization, introduced later, will be separate from stored display values.
 

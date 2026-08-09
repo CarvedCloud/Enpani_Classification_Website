@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AudioList } from "@/components/taxonomy/audio-list";
-import { catalogueRepository } from "@/lib/data/catalogue-repository";
+import { liveLibraryRepository } from "@/lib/data/live-library-repository";
 import {
   buildPrimaryTaxonomy,
   findCategoryBySlug,
@@ -37,20 +37,13 @@ function categoryHref(
   return `/categories/${categorySlug}${suffix}` as Route;
 }
 
-export async function generateStaticParams() {
-  const catalogue = await catalogueRepository.getAll();
-  return buildPrimaryTaxonomy(catalogue).map((category) => ({
-    categorySlug: category.slug,
-  }));
-}
-
 export async function generateMetadata({
   params,
 }: CategoryPageProps): Promise<Metadata> {
   const { categorySlug } = await params;
-  const catalogue = await catalogueRepository.getAll();
+  const library = await liveLibraryRepository.get();
   const category = findCategoryBySlug(
-    buildPrimaryTaxonomy(catalogue),
+    buildPrimaryTaxonomy(library.audios, library.taxonomyOrdering),
     categorySlug,
   );
 
@@ -67,9 +60,10 @@ export default async function CategoryPage({
   searchParams,
 }: CategoryPageProps) {
   const [{ categorySlug }, query] = await Promise.all([params, searchParams]);
-  const catalogue = await catalogueRepository.getAll();
+  const library = await liveLibraryRepository.get();
+  const catalogue = library.audios;
   const category = findCategoryBySlug(
-    buildPrimaryTaxonomy(catalogue),
+    buildPrimaryTaxonomy(catalogue, library.taxonomyOrdering),
     categorySlug,
   );
 
