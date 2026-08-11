@@ -4,13 +4,11 @@ import type { PublicAudio } from "@/lib/domain/audio";
 export type SearchFacetOptions = {
   mainCategories: string[];
   subcategories: string[];
-  mainGroups: string[];
-  subGroups: string[];
 };
 
 export type ResolvedSearchQuery = Pick<
   SearchQuery,
-  "mainCategory" | "subcategory" | "mainGroup" | "subGroup"
+  "mainCategory" | "subcategory"
 > & {
   query: string;
   sort: "relevance" | "title-asc";
@@ -43,8 +41,6 @@ export function resolveSearchQuery(
     query: optionalQueryValue(query.q) ?? "",
     mainCategory: optionalQueryValue(query.mainCategory),
     subcategory: optionalQueryValue(query.subcategory),
-    mainGroup: optionalQueryValue(query.mainGroup),
-    subGroup: optionalQueryValue(query.subGroup),
     sort: sort === "title-asc" ? "title-asc" : "relevance",
   };
 }
@@ -88,9 +84,7 @@ function matchesFilters(
 ): boolean {
   return (
     (!query.mainCategory || audio.mainCategory === query.mainCategory) &&
-    (!query.subcategory || audio.subcategory === query.subcategory) &&
-    (!query.mainGroup || audio.mainGroup === query.mainGroup) &&
-    (!query.subGroup || audio.subGroup === query.subGroup)
+    (!query.subcategory || audio.subcategory === query.subcategory)
   );
 }
 
@@ -102,8 +96,6 @@ export function searchAudios(
     query: query.query ?? "",
     mainCategory: query.mainCategory,
     subcategory: query.subcategory,
-    mainGroup: query.mainGroup,
-    subGroup: query.subGroup,
     sort: query.sort === "title-asc" ? "title-asc" : "relevance",
   };
   const results = audios.filter(
@@ -146,7 +138,5 @@ export function buildSearchFacetOptions(
   return {
     mainCategories: firstSeenValues(audios, (audio) => audio.mainCategory),
     subcategories: firstSeenValues(audios, (audio) => audio.subcategory),
-    mainGroups: firstSeenValues(audios, (audio) => audio.mainGroup),
-    subGroups: firstSeenValues(audios, (audio) => audio.subGroup),
   };
 }

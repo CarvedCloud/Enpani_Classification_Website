@@ -37,7 +37,7 @@ An audio may have zero sources while enrichment is pending, one direct source, o
 
 The Phase 6 player owns one native audio element in the browser and receives the selected public record plus its direct-playable queue. Direct and YouTube URLs are never inferred from titles or taxonomy. Other future source kinds remain valid records but require an explicit UI handler before they are displayed as actions.
 
-The current live `Main Table` has `Video Link`, which maps to `youtube`. It may later supply `Direct Audio URL` and/or `YouTube URL`; neither source is invented when a cell is blank.
+The live `Main Table` maps `Audio link` to `direct-audio` and `Video link` to `youtube`. Existing `Direct Audio URL`, `YouTube URL`, and `Video Link` header variants are also supported. Neither source is invented when a cell is blank.
 
 ## Imported and public records
 
@@ -49,7 +49,7 @@ The current live `Main Table` has `Video Link`, which maps to `youtube`. It may 
 
 The planned Google Sheet should include an immutable `Record ID` field. It determines the stable application ID even if a Sheet row moves. `EnPani #` is display data rather than identity for the current public Main Table because the supplied Sheet currently contains duplicate `288` and a blank number row; the importer uses a deterministic source-row migration identity until Record ID is supplied.
 
-Recommended enrichment headers are `Direct Audio URL`, `YouTube URL`, `Speaker`, `Language`, `Duration Seconds`, `Description`, `Artwork URL`, `Scripture`, and `Occasion`. Only populated, valid values enter public records; the source model creates no placeholders.
+Recommended enrichment headers are `Audio link`, `Video link`, `Speaker`, `Language`, `Duration Seconds`, `Description`, `Artwork URL`, `Scripture`, and `Occasion`. Only populated, valid values enter public records; the source model creates no placeholders.
 
 The current CSV's first unnamed value is stored only as `sourceReference`. The inspected source explicitly says it is not a stable public ID, so it is not used for URLs or collection relationships.
 

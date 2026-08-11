@@ -82,7 +82,8 @@ describe("Google Main Table import", () => {
         "Translated",
         "Main Category",
         "Subcategory",
-        "Video Link",
+        "Audio link",
+        "Video link",
         "Collection Name",
         "Collection Part",
         "Collection Part Order",
@@ -93,6 +94,7 @@ describe("Google Main Table import", () => {
         "Include God In The Game",
         "Bhagawan",
         "Bhakti",
+        "https://media.example.org/include-god.mp3",
         "https://youtu.be/example",
         "The Art of a Beautiful Family",
         "6. Sattva Guna + Krishna = Success",
@@ -103,7 +105,13 @@ describe("Google Main Table import", () => {
     expect(audio).toMatchObject({
       audioNumber: "130",
       mainCategory: "Bhagawan",
-      sources: [{ kind: "youtube", url: "https://youtu.be/example" }],
+      sources: [
+        {
+          kind: "direct-audio",
+          url: "https://media.example.org/include-god.mp3",
+        },
+        { kind: "youtube", url: "https://youtu.be/example" },
+      ],
       collectionMemberships: [
         {
           collectionName: "The Art of a Beautiful Family",

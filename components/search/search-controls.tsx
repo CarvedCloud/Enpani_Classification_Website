@@ -16,7 +16,7 @@ function FilterSelect({
 }: {
   id: keyof Pick<
     ResolvedSearchQuery,
-    "mainCategory" | "subcategory" | "mainGroup" | "subGroup"
+    "mainCategory" | "subcategory"
   >;
   label: string;
   options: string[];
@@ -66,18 +66,6 @@ export function SearchControls({ facets, query }: SearchControlsProps) {
           label="Subcategory"
           options={facets.subcategories}
           value={query.subcategory}
-        />
-        <FilterSelect
-          id="mainGroup"
-          label="Main Group"
-          options={facets.mainGroups}
-          value={query.mainGroup}
-        />
-        <FilterSelect
-          id="subGroup"
-          label="Sub Group"
-          options={facets.subGroups}
-          value={query.subGroup}
         />
         <label className="search-filter-label" htmlFor="search-sort">
           <span>Sort</span>

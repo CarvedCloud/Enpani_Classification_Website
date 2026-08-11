@@ -10,8 +10,6 @@ describe("SearchControls", () => {
         facets={{
           mainCategories: ["Festivals"],
           subcategories: ["Pongal"],
-          mainGroups: ["General"],
-          subGroups: ["Children"],
         }}
         query={{
           query: "dharma",
@@ -25,6 +23,9 @@ describe("SearchControls", () => {
       screen.getByRole("searchbox", { name: "Search the catalogue" }),
     ).toHaveValue("dharma");
     expect(screen.getByLabelText("Main Category")).toHaveValue("Festivals");
+    expect(screen.getByLabelText("Subcategory")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Main Group")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Sub Group")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Search" })).toBeEnabled();
   });
 });

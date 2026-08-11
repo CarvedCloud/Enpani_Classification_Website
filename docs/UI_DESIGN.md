@@ -32,7 +32,7 @@ Search and unbuilt routes are visibly disabled rather than presented as working 
 
 ## Phase 6 implementation
 
-`/audio/[audioSlug]` keeps the same editorial visual language: a quiet record view, source-backed classification facts, a CSS-only Enpani library marker, and related records drawn only from the same source classification. It does not substitute generic album art or a Spotify-like interface. The compact global player uses the warm paper, maroon, and gold system; it appears only after a visitor starts an approved direct source. On small screens, its progress and options can be expanded without covering the entire library.
+`/audio/[audioSlug]` keeps the same editorial visual language: a quiet record view led directly by its Enpani number and title, source-backed classification facts, and related records drawn only from the same source classification. It does not use generic album art or a Spotify-like interface. The compact global player uses the warm paper, maroon, and gold system; it appears only after a visitor starts an approved direct source. On small screens, its progress and options can be expanded without covering the entire library.
 
 ## Phase 8 implementation
 
@@ -44,8 +44,8 @@ The supplied flute-Krishna image is now a local homepage wallpaper, arranged to 
 
 The homepage hero now leads with the deliberately fixed three-line treatment `Discover the` / `Timeless Wisdom` / `of Sanatana dharma`, the approved `4000+ audios…` scope statement, and a direct `Explore the Library` route to the source-backed category directory. Its display type was reduced for a calmer reading scale. Search remains available from the header and dedicated search page, keeping the hero focused on discovery.
 
-On phones, the hero deliberately switches from a cropped wallpaper to a two-part composition: readable ivory copy first, then the complete Krishna image in a dedicated landscape artwork panel. This preserves the figure rather than cutting it off in a vertical crop. The header tagline has also been slightly enlarged while remaining below the `ENPANI` wordmark in hierarchy.
+On phones, the hero deliberately switches from a cropped wallpaper to a two-part composition: readable ivory copy first, then the complete Krishna image in a dedicated landscape artwork panel. The `Explore the Library` control sits at that banner's upper-left corner, preserving the figure rather than cutting it off in a vertical crop. The header tagline has also been slightly enlarged while remaining below the `ENPANI` wordmark in hierarchy. On larger screens, the wallpaper is sized to its full height and anchored right so the Krishna image is not vertically cropped.
 
 The live featured-audio strip follows the hero. It uses the three supplied Group Headings records, presents their Enpani numbers, and offers an internal `View Enpani` route. The supplied YouTube video is embedded in that record’s detail view rather than opening from the card.
 
-On desktop, the Categories navigation item is an ordered two-column discovery menu rather than a direct route: selecting it reveals Main Categories, and hovering or focusing a Main Category reveals its supplied Subcategories. A `View all categories` link remains available inside the menu.
+On desktop, the Categories navigation item is an ordered two-column discovery menu rather than a direct route: selecting it reveals Main Categories, and hovering or focusing a Main Category reveals its supplied Subcategories. A pointer bridge keeps the menu open while moving from the trigger to the scrollable menu; a `View all categories` link remains available inside the menu.

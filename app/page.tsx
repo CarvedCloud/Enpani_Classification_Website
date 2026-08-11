@@ -19,11 +19,14 @@ export default async function HomePage() {
             4000+ audios on Bhakti, Azhwars, Acharyas, Scriptures, Festivals and
             more.
           </p>
-          <Link className="hero-library-link" href="/categories">
+          <Link
+            className="hero-library-link desktop-hero-library-link"
+            href="/categories"
+          >
             Explore the Library <span aria-hidden="true">›</span>
           </Link>
         </div>
-        <div className="hero-mobile-artwork" aria-hidden="true">
+        <div className="hero-mobile-artwork">
           <Image
             src="/images/flute-krishna-hero.png"
             alt=""
@@ -31,6 +34,9 @@ export default async function HomePage() {
             priority
             sizes="(max-width: 640px) 100vw, 1px"
           />
+          <Link className="hero-mobile-library-link" href="/categories">
+            Explore the Library <span aria-hidden="true">›</span>
+          </Link>
         </div>
       </section>
 

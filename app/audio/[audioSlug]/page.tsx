@@ -89,9 +89,6 @@ export default async function AudioPage({ params }: AudioPageProps) {
       </nav>
 
       <article className="audio-detail-hero">
-        <div className="audio-detail-artwork" aria-hidden="true">
-          <span>EN</span>
-        </div>
         <div className="audio-detail-copy">
           <p className="eyebrow">
             {audio.audioNumber

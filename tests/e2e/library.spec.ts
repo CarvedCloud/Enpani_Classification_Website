@@ -38,6 +38,7 @@ test("the home page presents the approved devotional-library hero", async ({
   await expect(
     page.getByRole("heading", { name: "Include God In The Game" }),
   ).toBeVisible();
+  await expect(page.locator(".audio-detail-artwork")).toHaveCount(0);
   await expect(
     page.getByTitle("Include God In The Game video"),
   ).toHaveAttribute(
@@ -68,6 +69,34 @@ test("a visitor can search and open a real catalogue audio", async ({
     page.getByRole("heading", { name: "Introduction", exact: true }),
   ).toBeVisible();
   await expect(page.getByText("Enpani #2", { exact: true })).toBeVisible();
+});
+
+test("the search catalogue exposes only primary taxonomy filters", async ({
+  page,
+}) => {
+  await page.goto("/search");
+
+  await expect(page.getByLabel("Main Category")).toBeVisible();
+  await expect(page.getByLabel("Subcategory")).toBeVisible();
+  await expect(page.getByLabel("Main Group")).toHaveCount(0);
+  await expect(page.getByLabel("Sub Group")).toHaveCount(0);
+});
+
+test("desktop Categories remains open while entering and scrolling its menu", async (
+  { page },
+  testInfo,
+) => {
+  test.skip(testInfo.project.name !== "chromium", "Desktop-only menu.");
+
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: /Categories/ });
+  await trigger.hover();
+
+  const menu = page.getByLabel("Browse categories");
+  await expect(menu).toBeVisible();
+  await menu.locator(".category-menu-list").first().hover();
+  await page.mouse.wheel(0, 360);
+  await expect(menu).toBeVisible();
 });
 
 test("a visitor can browse a source-backed category to an audio", async ({
@@ -120,4 +149,26 @@ test("mobile navigation opens and reaches search", async ({
     .click();
 
   await expect(page).toHaveURL("/categories");
+});
+
+test("mobile hero places the library action on the Krishna banner", async (
+  { page },
+  testInfo,
+) => {
+  test.skip(testInfo.project.name !== "mobile-chrome", "Mobile-only layout.");
+
+  await page.goto("/");
+  const artwork = page.locator(".hero-mobile-artwork");
+  const link = artwork.getByRole("link", { name: /Explore the Library/i });
+
+  await expect(link).toBeVisible();
+  const [artworkBox, linkBox] = await Promise.all([
+    artwork.boundingBox(),
+    link.boundingBox(),
+  ]);
+  expect(artworkBox).not.toBeNull();
+  expect(linkBox).not.toBeNull();
+  expect(linkBox!.x).toBeGreaterThanOrEqual(artworkBox!.x);
+  expect(linkBox!.y).toBeGreaterThanOrEqual(artworkBox!.y);
+  expect(linkBox!.y).toBeLessThan(artworkBox!.y + artworkBox!.height / 2);
 });

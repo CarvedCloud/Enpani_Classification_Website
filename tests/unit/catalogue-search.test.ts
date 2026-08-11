@@ -80,6 +80,8 @@ describe("catalogue search", () => {
       "Special Messages",
       "Special messages",
     ]);
+    expect(buildSearchFacetOptions(audios)).not.toHaveProperty("mainGroups");
+    expect(buildSearchFacetOptions(audios)).not.toHaveProperty("subGroups");
     expect(
       resolveSearchQuery({ q: ["  Tamil ", "ignored"], sort: "unsupported" }),
     ).toEqual({ query: "Tamil", sort: "relevance" });

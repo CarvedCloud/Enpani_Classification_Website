@@ -41,7 +41,7 @@ The primary-taxonomy service derives Main Category → Subcategory while preserv
 
 ## Search
 
-Phase 4 adds a server-rendered search route that reads URL query parameters in its Page Server Component. `lib/search/catalogue-search.ts` creates a normalized matching index only; it never rewrites stored or rendered source text. Search considers public titles, translations, both classification systems, Question, Tags, and approved future enrichment fields. Its current filters are limited to Main Category, Subcategory, Main Group, and Sub Group because those are the available source-backed facets.
+Phase 4 adds a server-rendered search route that reads URL query parameters in its Page Server Component. `lib/search/catalogue-search.ts` creates a normalized matching index only; it never rewrites stored or rendered source text. Search considers public titles, translations, both classification systems, Question, Tags, and approved future enrichment fields. Its visible filters are intentionally limited to Main Category and Subcategory; Main Group and Sub Group remain searchable text but are not public filter controls.
 
 The search route returns only one paginated page of public records. It has no client-side full-catalogue payload and no access to editorial metadata.
 
@@ -53,7 +53,7 @@ Collection configuration is validated for unique IDs/slugs, matching part owners
 
 ## Audio details and playback
 
-Phase 6 adds `/audio/[audioSlug]`, a server-rendered record view reached from catalogue, search, and collection lists. It displays only public, source-backed values, with optional slots for approved future duration, language, speaker, and description. It deliberately uses a CSS library marker rather than invented artwork.
+Phase 6 adds `/audio/[audioSlug]`, a server-rendered record view reached from catalogue, search, and collection lists. It displays the Enpani number and title, plus only public source-backed values, with optional slots for approved future duration, language, speaker, and description. It does not use generic or invented artwork.
 
 `AudioSourceActions` selects sources by `kind`: `direct-audio` activates the native Enpani player. Approved YouTube sources render in a responsive embed on the record detail page; both source kinds can coexist on one record. The global player supports pause/resume, seek, volume, rate, and queue navigation across direct-playable items. It does not download, proxy, or store media, and it does not expose Sheets or editorial data.
 

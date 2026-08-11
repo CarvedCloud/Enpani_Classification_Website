@@ -7,12 +7,12 @@ The deployed catalogue reads the supplied public Enpani spreadsheet server-side.
 `Main Table` is the per-audio source. Its current first blank-headed column is intentionally mapped as `EnPani #`; the number is displayed wherever the source supplies it. It is not yet a valid immutable identity because the current Sheet includes a duplicate `288` and a blank number row; internal route identity therefore uses the source-row migration bridge until a separately supplied immutable Record ID is added. The mapper reads:
 
 ```text
-EnPani # | Title | Translated | Main Category | Subcategory | Video Link
+EnPani # | Title | Translated | Main Category | Subcategory | Audio link | Video link
 Collection Name | Collection Part | Collection Part Order
 Question | Tags | Description
 ```
 
-`Video Link` maps to a `youtube` source. Future `Direct Audio URL` and `YouTube URL` headers remain supported by the same source model. Blank source cells remain blank.
+`Audio link` maps to a native-player `direct-audio` source and `Video link` maps to a YouTube source. The mapper also accepts the existing `Video Link`, `Direct Audio URL`, and `YouTube URL` variants. Blank source cells remain blank.
 
 `Group Headings` is editorial configuration, not an audio table. It provides:
 

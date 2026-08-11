@@ -32,8 +32,6 @@ function searchHref(query: ResolvedSearchQuery, page?: number): Route {
   if (query.query) params.set("q", query.query);
   if (query.mainCategory) params.set("mainCategory", query.mainCategory);
   if (query.subcategory) params.set("subcategory", query.subcategory);
-  if (query.mainGroup) params.set("mainGroup", query.mainGroup);
-  if (query.subGroup) params.set("subGroup", query.subGroup);
   if (query.sort !== "relevance") params.set("sort", query.sort);
   if (page && page > 1) params.set("page", String(page));
 
@@ -46,12 +44,7 @@ function resultHeading(query: ResolvedSearchQuery): string {
     return `Results for “${query.query}”`;
   }
 
-  if (
-    query.mainCategory ||
-    query.subcategory ||
-    query.mainGroup ||
-    query.subGroup
-  ) {
+  if (query.mainCategory || query.subcategory) {
     return "Filtered catalogue";
   }
 

@@ -15,8 +15,10 @@ export const MAIN_TABLE_HEADERS = {
   volunteerName: "Volunteer Name",
   checkedBy: "Checked by",
   directAudioUrl: "Direct Audio URL",
+  audioLink: "Audio link",
   youtubeUrl: "YouTube URL",
   videoLink: "Video Link",
+  videoLinkLowercase: "Video link",
   collectionName: "Collection Name",
   collectionPart: "Collection Part",
   collectionPartOrder: "Collection Part Order",
@@ -107,10 +109,13 @@ export function mapMainTableRow(
   const audioNumber = optionalText(row[MAIN_TABLE_HEADERS.audioNumber]);
   const sourceRecordId = optionalText(row[MAIN_TABLE_HEADERS.recordId]);
   const id = stableAudioId(sourceRecordId ?? `main-table-row:${sourceRow}`);
-  const directAudioUrl = optionalText(row[MAIN_TABLE_HEADERS.directAudioUrl]);
+  const directAudioUrl =
+    optionalText(row[MAIN_TABLE_HEADERS.directAudioUrl]) ??
+    optionalText(row[MAIN_TABLE_HEADERS.audioLink]);
   const youtubeUrl =
     optionalText(row[MAIN_TABLE_HEADERS.youtubeUrl]) ??
-    optionalText(row[MAIN_TABLE_HEADERS.videoLink]);
+    optionalText(row[MAIN_TABLE_HEADERS.videoLink]) ??
+    optionalText(row[MAIN_TABLE_HEADERS.videoLinkLowercase]);
   const collectionName = optionalText(row[MAIN_TABLE_HEADERS.collectionName]);
   const collectionPart = optionalText(row[MAIN_TABLE_HEADERS.collectionPart]);
 
@@ -129,8 +134,8 @@ export function mapMainTableRow(
     subGroup: optionalText(row[MAIN_TABLE_HEADERS.subGroup]),
     question: optionalText(row[MAIN_TABLE_HEADERS.question]),
     tags: parseTags(row[MAIN_TABLE_HEADERS.tags]),
-    // The inspected CSV has no source URL columns. These are future/live Sheet
-    // enrichment fields, so no URL is ever inferred from source text.
+    // Source URLs are live-sheet enrichment fields. They are mapped only from
+    // their explicit cells and are never inferred from source text.
     sources: [
       ...(directAudioUrl
         ? [

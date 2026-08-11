@@ -51,4 +51,20 @@ describe("mapMainTableRow", () => {
     expect(mapMainTableRow(row, 10).id).toBe(mapMainTableRow(row, 10).id);
     expect(mapMainTableRow(row, 10).id).not.toBe(mapMainTableRow(row, 11).id);
   });
+
+  it("maps the live Sheet's Audio link and Video link enrichment fields", () => {
+    const audio = mapMainTableRow(
+      {
+        Title: "A source-backed Enpani",
+        "Audio link": "https://media.example.org/enpani.mp3",
+        "Video link": "https://youtu.be/ABCDEFGHIJK",
+      },
+      12,
+    );
+
+    expect(audio.sources).toMatchObject([
+      { kind: "direct-audio", url: "https://media.example.org/enpani.mp3" },
+      { kind: "youtube", url: "https://youtu.be/ABCDEFGHIJK" },
+    ]);
+  });
 });
