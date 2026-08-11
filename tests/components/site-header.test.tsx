@@ -26,11 +26,15 @@ describe("SiteHeader", () => {
     ).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("marks not-yet-built navigation as unavailable", () => {
+  it("links to New Arrivals and marks only unbuilt navigation unavailable", () => {
     render(<SiteHeader />);
 
+    expect(screen.getAllByRole("link", { name: "New Arrivals" })[0]).toHaveAttribute(
+      "href",
+      "/new-arrivals",
+    );
     expect(
-      screen.getAllByRole("button", { name: "New Arrivals is coming soon" })[0],
+      screen.getAllByRole("button", { name: "About is coming soon" })[0],
     ).toBeDisabled();
   });
 

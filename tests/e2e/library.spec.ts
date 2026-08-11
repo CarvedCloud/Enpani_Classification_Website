@@ -118,6 +118,15 @@ test("a visitor can browse a source-backed category to an audio", async ({
   ).toBeVisible();
 });
 
+test("New Arrivals shows the final 20 live catalogue rows", async ({ page }) => {
+  await page.goto("/new-arrivals");
+
+  await expect(
+    page.getByRole("heading", { name: "New arrivals", level: 1 }),
+  ).toBeVisible();
+  await expect(page.locator(".taxonomy-audio-item")).toHaveCount(20);
+});
+
 test("collections come from the live editorial mapping", async ({ page }) => {
   await page.goto("/collections");
 

@@ -39,6 +39,8 @@ The Main Table’s first currently blank-headed column is mapped at the reposito
 
 The primary-taxonomy service derives Main Category → Subcategory while preserving exact values. It applies only the explicit Group Headings order for values that match exactly, then retains any otherwise-unconfigured source values in first-seen order. Unclassified records remain in the underlying catalogue but are absent from the public category directory by design.
 
+`/new-arrivals` is a live server-rendered view of the final 20 Main Table rows, reversed so the last supplied row appears first. The live Sheet currently does not provide a publication-date field, so this source-order rule is explicit and no date or numeric ordering is invented.
+
 ## Search
 
 Phase 4 adds a server-rendered search route that reads URL query parameters in its Page Server Component. `lib/search/catalogue-search.ts` creates a normalized matching index only; it never rewrites stored or rendered source text. Search considers public titles, translations, both classification systems, Question, Tags, and approved future enrichment fields. Its visible filters are intentionally limited to Main Category and Subcategory; Main Group and Sub Group remain searchable text but are not public filter controls.
@@ -55,7 +57,7 @@ Collection configuration is validated for unique IDs/slugs, matching part owners
 
 Phase 6 adds `/audio/[audioSlug]`, a server-rendered record view reached from catalogue, search, and collection lists. It displays the Enpani number and title, plus only public source-backed values, with optional slots for approved future duration, language, speaker, and description. It does not use generic or invented artwork.
 
-`AudioSourceActions` selects sources by `kind`: `direct-audio` activates the native Enpani player. Approved YouTube sources render in a responsive embed on the record detail page; both source kinds can coexist on one record. The global player supports pause/resume, seek, volume, rate, and queue navigation across direct-playable items. It does not download, proxy, or store media, and it does not expose Sheets or editorial data.
+`AudioSourceActions` selects sources by `kind`: `direct-audio` activates the native Enpani player. Approved YouTube sources render in a responsive embed on the record detail page; both source kinds can coexist on one record. The root-layout player persists through client-side page navigation and supports pause/resume, stop-to-start, close, seek, volume, rate, and queue navigation across direct-playable items. It does not download, proxy, or store media, and it does not expose Sheets or editorial data.
 
 The shared server layout supplies the live ordered taxonomy to the client-side header. Its desktop Categories trigger opens a two-column menu: Main Categories on the left, and the selected (hovered or focused) category’s exact source-backed Subcategories on the right. Mobile navigation retains its compact route link because the two-column interaction does not fit a narrow screen.
 

@@ -8,7 +8,7 @@ import { useState, type KeyboardEvent } from "react";
 
 import type { TaxonomyCategory } from "@/lib/taxonomy/primary-taxonomy";
 
-const pendingNavigation = ["New Arrivals", "About"];
+const pendingNavigation = ["About"];
 
 function SearchIcon() {
   return (
@@ -82,6 +82,7 @@ export function SiteHeader({
   const isHome = pathname === "/";
   const isCategories = pathname.startsWith("/categories");
   const isCollections = pathname.startsWith("/collections");
+  const isNewArrivals = pathname === "/new-arrivals";
   const isSearch = pathname === "/search";
   const activeCategory =
     categories.find((category) => category.slug === activeCategorySlug) ??
@@ -225,6 +226,13 @@ export function SiteHeader({
           >
             Collections
           </Link>
+          <Link
+            className="nav-link"
+            href="/new-arrivals"
+            aria-current={isNewArrivals ? "page" : undefined}
+          >
+            New Arrivals
+          </Link>
           {pendingNavigation.map((label) => (
             <button
               key={label}
@@ -289,6 +297,14 @@ export function SiteHeader({
           onClick={() => setIsMenuOpen(false)}
         >
           Collections
+        </Link>
+        <Link
+          className="nav-link"
+          href="/new-arrivals"
+          aria-current={isNewArrivals ? "page" : undefined}
+          onClick={() => setIsMenuOpen(false)}
+        >
+          New Arrivals
         </Link>
         {pendingNavigation.map((label) => (
           <button

@@ -22,6 +22,8 @@ type AudioPlayerContextValue = {
   pauseAudio: () => void;
   resumeAudio: () => void;
   togglePlayback: () => void;
+  stopAudio: () => void;
+  closeAudio: () => void;
   seek: (seconds: number) => void;
   setVolume: (volume: number) => void;
   setPlaybackRate: (playbackRate: number) => void;
@@ -98,6 +100,33 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     else resumeAudio();
   }, [pauseAudio, resumeAudio, status]);
 
+  const stopAudio = useCallback(() => {
+    const element = audioElement.current;
+    if (!element) return;
+
+    element.pause();
+    element.currentTime = 0;
+    setCurrentTime(0);
+    setStatus("idle");
+  }, []);
+
+  const closeAudio = useCallback(() => {
+    const element = audioElement.current;
+
+    if (element) {
+      element.pause();
+      element.removeAttribute("src");
+      element.load();
+    }
+
+    setCurrentAudio(null);
+    setQueue([]);
+    setStatus("idle");
+    setCurrentTime(0);
+    setDuration(0);
+    setIsExpanded(false);
+  }, []);
+
   const seek = useCallback((seconds: number) => {
     if (!audioElement.current || !Number.isFinite(seconds)) return;
     audioElement.current.currentTime = seconds;
@@ -138,6 +167,8 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       pauseAudio,
       resumeAudio,
       togglePlayback,
+      stopAudio,
+      closeAudio,
       seek,
       setVolume,
       setPlaybackRate,
@@ -155,7 +186,9 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       setPlaybackRate,
       setVolume,
       status,
+      stopAudio,
       togglePlayback,
+      closeAudio,
     ],
   );
 
@@ -227,8 +260,24 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
             >
               {status === "playing" ? "Pause" : "Play"}
             </button>
+            <button
+              type="button"
+              className="global-player-stop-control"
+              onClick={stopAudio}
+              aria-label="Stop audio"
+            >
+              Stop
+            </button>
             <button type="button" onClick={playNext} aria-label="Next audio">
               ›
+            </button>
+            <button
+              type="button"
+              className="global-player-close-control"
+              onClick={closeAudio}
+              aria-label="Close audio player"
+            >
+              ×
             </button>
           </div>
           <div className="global-player-progress">

@@ -16,21 +16,19 @@ export function AudioSourceActions({
   const directAudioSource = getDirectAudioSource(audio);
   const isCurrentAudio = currentAudio?.id === audio.id;
 
+  if (!directAudioSource) return null;
+
   return (
     <div className="audio-source-actions">
-      {directAudioSource ? (
-        <button
-          type="button"
-          className="audio-play-button"
-          onClick={() =>
-            isCurrentAudio ? togglePlayback() : playAudio(audio, queue)
-          }
-        >
-          {isCurrentAudio && status === "playing"
-            ? "Pause audio"
-            : "Play audio"}
-        </button>
-      ) : null}
+      <button
+        type="button"
+        className="audio-play-button"
+        onClick={() =>
+          isCurrentAudio ? togglePlayback() : playAudio(audio, queue)
+        }
+      >
+        {isCurrentAudio && status === "playing" ? "Pause audio" : "Play audio"}
+      </button>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AudioPlayerProvider } from "@/components/audio/audio-player-provider";
@@ -71,6 +71,56 @@ describe("AudioSourceActions", () => {
     expect(
       screen.getByRole("complementary", { name: "Audio player" }),
     ).toBeInTheDocument();
+  });
+
+  it("offers pause, stop, and close controls for the persistent player", () => {
+    const load = vi
+      .spyOn(HTMLMediaElement.prototype, "load")
+      .mockImplementation(() => undefined);
+    const play = vi
+      .spyOn(HTMLMediaElement.prototype, "play")
+      .mockResolvedValue(undefined);
+    const pause = vi
+      .spyOn(HTMLMediaElement.prototype, "pause")
+      .mockImplementation(() => undefined);
+
+    render(
+      <AudioPlayerProvider>
+        <AudioSourceActions audio={directAudio} />
+      </AudioPlayerProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Play audio" }));
+    const audioElement = document.querySelector("audio")!;
+    fireEvent.play(audioElement);
+    const player = screen.getByRole("complementary", {
+      name: "Audio player",
+    });
+
+    expect(
+      within(player).getByRole("button", { name: "Pause audio" }),
+    ).toBeVisible();
+    expect(
+      within(player).getByRole("button", { name: "Stop audio" }),
+    ).toBeVisible();
+    expect(
+      within(player).getByRole("button", { name: "Close audio player" }),
+    ).toBeVisible();
+
+    fireEvent.click(within(player).getByRole("button", { name: "Stop audio" }));
+    expect(pause).toHaveBeenCalledOnce();
+    expect(
+      within(player).getByRole("button", { name: "Play audio" }),
+    ).toBeVisible();
+
+    fireEvent.click(
+      within(player).getByRole("button", { name: "Close audio player" }),
+    );
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(play).toHaveBeenCalledOnce();
+    expect(
+      screen.queryByRole("complementary", { name: "Audio player" }),
+    ).not.toBeInTheDocument();
   });
 
   it("does not create a native player for a YouTube-only source", () => {

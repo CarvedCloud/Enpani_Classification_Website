@@ -32,12 +32,14 @@ Current unit coverage checks:
 - an empty local collection repository until editorial mappings are supplied.
 - direct-source selection, YouTube-source selection, and safe duration formatting;
 - direct playback activation through the shared native player, and YouTube-only behaviour without an incorrect native playback control;
+- persistent-player pause, stop-to-start, and close controls;
+- final-source-row New Arrivals selection and reverse display ordering;
 - privacy-enhanced YouTube embed URL conversion and a featured-audio journey from `View Enpani` to its embedded video;
 - accessible Categories-menu opening, exact source-backed category routes, and hover/focus subcategory disclosure.
 - public Main Table EnPani # identity, `Audio link`/`Video link` source enrichment (including existing header variants), and explicit collection-membership mapping;
 - public Visualization-feed parsing, exact Unicode preservation, Group Headings category/subcategory ordering, collection parts, featured YouTube entries, and revalidation-secret verification.
 - public-site URL validation so canonical indexing cannot activate on an unknown domain;
-- browser journeys for home featured audio, search filters, category-menu hover/scroll behavior, audio detail without generic artwork, live collections, and mobile navigation/hero placement;
+- browser journeys for home featured audio, search filters, category-menu hover/scroll behavior, audio detail without generic artwork, live New Arrivals, live collections, and mobile navigation/hero placement;
 - automated axe checks for serious and critical accessibility violations on representative public pages.
 
 The deployed browser journeys use the supplied public Sheet. The older local CSV remains a fixture for importer regression tests. Add a direct-playback journey only once the Sheet supplies an approved Direct Audio URL. Every defect receives a regression test.

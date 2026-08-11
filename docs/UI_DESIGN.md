@@ -48,4 +48,6 @@ On phones, the hero deliberately switches from a cropped wallpaper to a two-part
 
 The live featured-audio strip follows the hero. It uses the three supplied Group Headings records, presents their Enpani numbers, and offers an internal `View Enpani` route. The supplied YouTube video is embedded in that record’s detail view rather than opening from the card.
 
+`New Arrivals` is a dedicated catalogue view linked from both desktop and mobile navigation. It presents the final 20 Sheet rows in reverse source order because no publication-date data has been supplied. YouTube-only detail views do not create an empty audio-control region; their featured video follows the record facts directly. The persistent direct-audio player remains available during client-side navigation and includes pause/play, stop, and close controls.
+
 On desktop, the Categories navigation item is an ordered two-column discovery menu rather than a direct route: selecting it reveals Main Categories, and hovering or focusing a Main Category reveals its supplied Subcategories. A pointer bridge keeps the menu open while moving from the trigger to the scrollable menu; a `View all categories` link remains available inside the menu.
