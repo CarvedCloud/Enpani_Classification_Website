@@ -36,6 +36,8 @@ Current unit coverage checks:
 - final-source-row New Arrivals selection and reverse display ordering;
 - privacy-enhanced YouTube embed URL conversion and a featured-audio journey from `View Enpani` to its embedded video;
 - accessible Categories-menu opening, exact source-backed category routes, and hover/focus subcategory disclosure.
+- public About navigation and the approved `Discover. Reflect. Practise.` route content;
+- a video-detail layout with no duplicate divider and a reduced audio-detail title scale;
 - public Main Table EnPani # identity, `Audio link`/`Video link` source enrichment (including existing header variants), and explicit collection-membership mapping;
 - public Visualization-feed parsing, exact Unicode preservation, Group Headings category/subcategory ordering, collection parts, featured YouTube entries, and revalidation-secret verification.
 - public-site URL validation so canonical indexing cannot activate on an unknown domain;

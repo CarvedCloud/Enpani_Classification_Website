@@ -71,6 +71,15 @@ test("a visitor can search and open a real catalogue audio", async ({
   await expect(page.getByText("Enpani #2", { exact: true })).toBeVisible();
 });
 
+test("a visitor can read the EnPani About page", async ({ page }) => {
+  await page.goto("/about");
+
+  await expect(
+    page.getByRole("heading", { name: "About EnPani", level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText("Discover. Reflect. Practise.")).toBeVisible();
+});
+
 test("the search catalogue exposes only primary taxonomy filters", async ({
   page,
 }) => {
@@ -116,6 +125,27 @@ test("a visitor can browse a source-backed category to an audio", async ({
   await expect(
     page.getByRole("heading", { name: "Introduction", exact: true }),
   ).toBeVisible();
+});
+
+test("video detail uses one divider and a reduced record-title scale", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "View Enpani" }).first().click();
+
+  await expect(page.locator(".audio-video-section")).toHaveCSS(
+    "border-top-width",
+    "0px",
+  );
+  const titleSize = await page
+    .locator(".audio-detail-copy .catalogue-title")
+    .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+  const viewportWidth = page.viewportSize()?.width ?? 0;
+  const sharedCatalogueTitleSize = Math.min(
+    Math.max(viewportWidth * 0.05, 48),
+    76.8,
+  );
+  expect(titleSize).toBeLessThan(sharedCatalogueTitleSize);
 });
 
 test("New Arrivals shows the final 20 live catalogue rows", async ({ page }) => {

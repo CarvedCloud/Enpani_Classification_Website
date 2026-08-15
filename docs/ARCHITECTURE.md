@@ -20,6 +20,8 @@ Server Components are the default. The player, menus, and search controls are cl
 
 Phase 2 adds the shared `SiteHeader` and `SiteFooter` layout components. `SiteHeader` is a narrowly scoped client component because its mobile menu has local interactive state; the homepage remains a Server Component.
 
+`/about` is a server-rendered public route. Its approved EnPani introduction is route-owned editorial copy, not data derived from the Google Sheet, and the shared header exposes it in both desktop and mobile navigation.
+
 Phase 6 adds a client-side `AudioPlayerProvider` at the root layout. It owns one native HTML audio element and a compact global player; it accepts only sources of kind `direct-audio`. Audio detail pages remain Server Components and render source actions only when the approved record supplies sources. A YouTube source is rendered in the Enpani detail view through a privacy-enhanced `youtube-nocookie.com` embed and never attempts to use the native player.
 
 ## Data flow
@@ -55,7 +57,7 @@ Collection configuration is validated for unique IDs/slugs, matching part owners
 
 ## Audio details and playback
 
-Phase 6 adds `/audio/[audioSlug]`, a server-rendered record view reached from catalogue, search, and collection lists. It displays the Enpani number and title, plus only public source-backed values, with optional slots for approved future duration, language, speaker, and description. It does not use generic or invented artwork.
+Phase 6 adds `/audio/[audioSlug]`, a server-rendered record view reached from catalogue, search, and collection lists. It displays the Enpani number and title, plus only public source-backed values, with optional slots for approved future duration, language, speaker, and description. It does not use generic or invented artwork. Its embedded-video section deliberately relies on the record-facts bottom divider rather than adding a duplicate divider of its own.
 
 `AudioSourceActions` selects sources by `kind`: `direct-audio` activates the native Enpani player. Approved YouTube sources render in a responsive embed on the record detail page; both source kinds can coexist on one record. The root-layout player persists through client-side page navigation and supports pause/resume, stop-to-start, close, seek, volume, rate, and queue navigation across direct-playable items. It does not download, proxy, or store media, and it does not expose Sheets or editorial data.
 

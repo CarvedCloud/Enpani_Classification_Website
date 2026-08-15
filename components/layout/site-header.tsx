@@ -8,8 +8,6 @@ import { useState, type KeyboardEvent } from "react";
 
 import type { TaxonomyCategory } from "@/lib/taxonomy/primary-taxonomy";
 
-const pendingNavigation = ["About"];
-
 function SearchIcon() {
   return (
     <svg
@@ -83,6 +81,7 @@ export function SiteHeader({
   const isCategories = pathname.startsWith("/categories");
   const isCollections = pathname.startsWith("/collections");
   const isNewArrivals = pathname === "/new-arrivals";
+  const isAbout = pathname === "/about";
   const isSearch = pathname === "/search";
   const activeCategory =
     categories.find((category) => category.slug === activeCategorySlug) ??
@@ -233,17 +232,13 @@ export function SiteHeader({
           >
             New Arrivals
           </Link>
-          {pendingNavigation.map((label) => (
-            <button
-              key={label}
-              className="nav-pending"
-              type="button"
-              disabled
-              aria-label={`${label} is coming soon`}
-            >
-              {label}
-            </button>
-          ))}
+          <Link
+            className="nav-link"
+            href="/about"
+            aria-current={isAbout ? "page" : undefined}
+          >
+            About
+          </Link>
         </nav>
 
         <div className="header-actions">
@@ -306,17 +301,14 @@ export function SiteHeader({
         >
           New Arrivals
         </Link>
-        {pendingNavigation.map((label) => (
-          <button
-            key={label}
-            className="nav-pending"
-            type="button"
-            disabled
-            aria-label={`${label} is coming soon`}
-          >
-            {label}
-          </button>
-        ))}
+        <Link
+          className="nav-link"
+          href="/about"
+          aria-current={isAbout ? "page" : undefined}
+          onClick={() => setIsMenuOpen(false)}
+        >
+          About
+        </Link>
       </nav>
     </header>
   );

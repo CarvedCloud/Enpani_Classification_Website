@@ -828,6 +828,34 @@ input {
   line-height: 1.75;
 }
 
+.about-page .catalogue-hero {
+  max-width: 54rem;
+}
+
+.about-prose {
+  max-width: 50rem;
+  margin-top: clamp(2.5rem, 5vw, 4.5rem);
+  color: var(--enpani-ink);
+  font-size: clamp(1rem, 1.5vw, 1.1rem);
+  line-height: 1.85;
+}
+
+.about-prose p {
+  margin: 0;
+}
+
+.about-prose p + p {
+  margin-top: 1.5rem;
+}
+
+.about-prose .about-mantra {
+  color: var(--enpani-maroon);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.55rem, 2.6vw, 2rem);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
 .category-directory,
 .category-audio-section {
   margin-top: clamp(3rem, 6vw, 5.5rem);
@@ -1338,6 +1366,10 @@ input {
   margin-bottom: 1rem;
 }
 
+.audio-detail-copy .catalogue-title {
+  font-size: clamp(2.65rem, 4.4vw, 4.2rem);
+}
+
 .audio-detail-translation {
   margin: 1rem 0 0;
   color: var(--enpani-muted);
@@ -1428,6 +1460,8 @@ input {
 
 .audio-video-section {
   margin-top: 1.5rem;
+  border-top: 0;
+  padding-top: 0;
 }
 
 .youtube-embed-grid {

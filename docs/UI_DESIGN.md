@@ -30,9 +30,13 @@ Search and unbuilt routes are visibly disabled rather than presented as working 
 
 `/collections` presents the approved live editorial journeys and their ordered parts. They remain visibly distinct from topic/category browsing; the layout does not collapse collections into taxonomy.
 
+## About page
+
+`/about` uses the same calm editorial reading system for the approved EnPani introduction: a serif title and readable, gently spaced prose without additional imagery or inferred claims. The existing About item is active in desktop and mobile navigation.
+
 ## Phase 6 implementation
 
-`/audio/[audioSlug]` keeps the same editorial visual language: a quiet record view led directly by its Enpani number and title, source-backed classification facts, and related records drawn only from the same source classification. It does not use generic album art or a Spotify-like interface. The compact global player uses the warm paper, maroon, and gold system; it appears only after a visitor starts an approved direct source. On small screens, its progress and options can be expanded without covering the entire library.
+`/audio/[audioSlug]` keeps the same editorial visual language: a quiet record view led directly by its Enpani number and title, source-backed classification facts, and related records drawn only from the same source classification. Its title scale is intentionally a little smaller than catalogue-directory titles, and the video section uses the facts divider as its sole preceding rule. It does not use generic album art or a Spotify-like interface. The compact global player uses the warm paper, maroon, and gold system; it appears only after a visitor starts an approved direct source. On small screens, its progress and options can be expanded without covering the entire library.
 
 ## Phase 8 implementation
 

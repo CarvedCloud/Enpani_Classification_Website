@@ -26,7 +26,7 @@ describe("SiteHeader", () => {
     ).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("links to New Arrivals and marks only unbuilt navigation unavailable", () => {
+  it("links to New Arrivals and About while preserving unavailable navigation", () => {
     render(<SiteHeader />);
 
     expect(screen.getAllByRole("link", { name: "New Arrivals" })[0]).toHaveAttribute(
@@ -34,8 +34,8 @@ describe("SiteHeader", () => {
       "/new-arrivals",
     );
     expect(
-      screen.getAllByRole("button", { name: "About is coming soon" })[0],
-    ).toBeDisabled();
+      screen.getAllByRole("link", { name: "About" })[0],
+    ).toHaveAttribute("href", "/about");
   });
 
   it("uses the supplied squirrel mark and centered brand copy", () => {
