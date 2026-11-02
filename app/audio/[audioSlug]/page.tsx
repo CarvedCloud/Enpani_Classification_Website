@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { AudioSourceActions } from "@/components/audio/audio-source-actions";
 import { YouTubeEmbeds } from "@/components/audio/youtube-embeds";
+import { ReadingLinks } from "@/components/reading/reading-links";
 import { catalogueRepository } from "@/lib/data/catalogue-repository";
 import type { PublicAudio } from "@/lib/domain/audio";
 import { formatDuration } from "@/lib/audio/source-utils";
@@ -146,20 +147,11 @@ export default async function AudioPage({ params }: AudioPageProps) {
               A listening source will be added when approved.
             </p>
           )}
+          <ReadingLinks audio={audio} />
         </div>
       </article>
 
       <YouTubeEmbeds audio={audio} />
-
-      {audio.description ? (
-        <section className="audio-detail-section" aria-labelledby="about-audio">
-          <p className="audio-list-kicker">About</p>
-          <h2 id="about-audio" className="section-heading">
-            About this audio
-          </h2>
-          <p className="audio-detail-description">{audio.description}</p>
-        </section>
-      ) : null}
 
       {relatedAudios.length ? (
         <section

@@ -2,17 +2,23 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import type { PublicAudio } from "@/lib/domain/audio";
+import { matchingSearchFields } from "@/lib/search/catalogue-search";
+import { ReadingLinks } from "@/components/reading/reading-links";
 
 type AudioListProps = {
   audios: readonly PublicAudio[];
   firstItemNumber: number;
   showTaxonomy?: boolean;
+  searchQuery?: string;
+  showReadingLinks?: boolean;
 };
 
 export function AudioList({
   audios,
   firstItemNumber,
   showTaxonomy = false,
+  searchQuery = "",
+  showReadingLinks = false,
 }: AudioListProps) {
   return (
     <ol className="taxonomy-audio-list" start={firstItemNumber}>
@@ -42,6 +48,14 @@ export function AudioList({
                 ? "Listening source available"
                 : "A listening source will be added when approved."}
             </p>
+            {searchQuery ? (
+              <p className="search-match">
+                Matched: {matchingSearchFields(audio, searchQuery).join(", ")}
+              </p>
+            ) : null}
+            {showReadingLinks ? (
+              <ReadingLinks audio={audio} includeListen />
+            ) : null}
           </article>
         </li>
       ))}

@@ -303,7 +303,10 @@ async function loadLiveLibraryContent(): Promise<EnpaniLibraryContent> {
 
 const getCachedLiveLibraryContent = unstable_cache(
   loadLiveLibraryContent,
-  ["enpani-public-live-library", publicEnpaniSheetConfiguration.spreadsheetId],
+  [
+    "enpani-public-live-library-v2-written-content",
+    publicEnpaniSheetConfiguration.spreadsheetId,
+  ],
   {
     revalidate: LIVE_LIBRARY_REVALIDATE_SECONDS,
     tags: [LIVE_LIBRARY_CACHE_TAG],

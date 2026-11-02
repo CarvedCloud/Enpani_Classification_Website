@@ -50,6 +50,8 @@ export const importedAudioSchema = z.object({
   language: z.string().min(1).optional(),
   durationSeconds: z.number().int().positive().optional(),
   description: z.string().min(1).optional(),
+  englishTranscription: z.string().min(1).optional(),
+  tamilTranscription: z.string().min(1).optional(),
   thumbnailUrl: z.string().url().optional(),
   publishedAt: z.string().min(1).optional(),
   createdAt: z.string().min(1).optional(),

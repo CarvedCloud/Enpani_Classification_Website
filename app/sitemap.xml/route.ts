@@ -1,8 +1,8 @@
-import { localCollectionRepository } from "@/lib/data/local/local-collection-repository";
-import { catalogueRepository } from "@/lib/data/catalogue-repository";
+import { liveLibraryRepository } from "@/lib/data/live-library-repository";
 import { renderSitemapXml, type SitemapEntry } from "@/lib/seo/metadata-routes";
 import { absoluteSiteUrl } from "@/lib/site-config";
 import { buildPrimaryTaxonomy } from "@/lib/taxonomy/primary-taxonomy";
+import { isReadable } from "@/lib/reading/written-content";
 
 export const revalidate = 3600;
 
@@ -15,13 +15,20 @@ export async function GET() {
     });
   }
 
-  const [catalogue, collections] = await Promise.all([
-    catalogueRepository.getAll(),
-    localCollectionRepository.getAll(),
-  ]);
+  const { audios: catalogue, collections } = await liveLibraryRepository.get();
   const categories = buildPrimaryTaxonomy(catalogue);
   const entries: SitemapEntry[] = [
     { url: homeUrl, changeFrequency: "weekly", priority: 1 },
+    {
+      url: absoluteSiteUrl("/read-reflect")!,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
+    ...catalogue.filter(isReadable).map((audio) => ({
+      url: absoluteSiteUrl(`/read-reflect/${audio.slug}`)!,
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
+    })),
     {
       url: absoluteSiteUrl("/categories")!,
       changeFrequency: "weekly",

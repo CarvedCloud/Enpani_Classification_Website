@@ -4,7 +4,8 @@ import Image from "next/image";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { MobileCategoryBrowser } from "@/components/layout/mobile-category-browser";
 
 import type { TaxonomyCategory } from "@/lib/taxonomy/primary-taxonomy";
 
@@ -72,6 +73,7 @@ export function SiteHeader({
   categories?: TaxonomyCategory[];
 }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState(false);
   const [activeCategorySlug, setActiveCategorySlug] = useState(
     categories[0]?.slug ?? "",
@@ -82,6 +84,7 @@ export function SiteHeader({
   const isCollections = pathname.startsWith("/collections");
   const isNewArrivals = pathname === "/new-arrivals";
   const isAbout = pathname === "/about";
+  const isReading = pathname.startsWith("/read-reflect");
   const isSearch = pathname === "/search";
   const activeCategory =
     categories.find((category) => category.slug === activeCategorySlug) ??
@@ -90,6 +93,18 @@ export function SiteHeader({
   function closeCategoryMenu() {
     setIsCategoryMenuOpen(false);
   }
+
+  useEffect(() => {
+    if (!isMenuOpen && !isCategoryMenuOpen) return;
+    function closeOutside(event: PointerEvent) {
+      if (!headerRef.current?.contains(event.target as Node)) {
+        setIsMenuOpen(false);
+        setIsCategoryMenuOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [isMenuOpen, isCategoryMenuOpen]);
 
   function handleCategoryMenuKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === "Escape") {
@@ -103,7 +118,18 @@ export function SiteHeader({
   }
 
   return (
-    <header className="site-header">
+    <header
+      ref={headerRef}
+      className="site-header"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && isMenuOpen) {
+          setIsMenuOpen(false);
+          headerRef.current
+            ?.querySelector<HTMLButtonElement>(".menu-button")
+            ?.focus();
+        }
+      }}
+    >
       <div className="header-inner">
         <Link className="brand" href="/" aria-label="Enpani Audio Library home">
           <span className="brand-emblem" aria-hidden="true">
@@ -135,8 +161,24 @@ export function SiteHeader({
           <div
             className="category-menu"
             data-open={isCategoryMenuOpen}
-            onPointerEnter={() => setIsCategoryMenuOpen(true)}
-            onPointerLeave={closeCategoryMenu}
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") setIsCategoryMenuOpen(true);
+            }}
+            onPointerLeave={(event) => {
+              if (
+                event.pointerType === "mouse" &&
+                !event.currentTarget.contains(document.activeElement)
+              )
+                closeCategoryMenu();
+            }}
+            onBlur={(event) => {
+              if (
+                !event.currentTarget.contains(
+                  event.relatedTarget as Node | null,
+                )
+              )
+                closeCategoryMenu();
+            }}
             onKeyDown={handleCategoryMenuKeyDown}
           >
             <button
@@ -162,22 +204,48 @@ export function SiteHeader({
                   </Link>
                   <div className="category-menu-list">
                     {categories.map((category) => (
-                      <Link
-                        key={category.slug}
-                        href={categoryHref(category)}
-                        data-active={activeCategory?.slug === category.slug}
-                        onFocus={() => setActiveCategorySlug(category.slug)}
-                        onPointerEnter={() =>
-                          setActiveCategorySlug(category.slug)
-                        }
-                        onClick={closeCategoryMenu}
-                      >
-                        {category.name}
-                      </Link>
+                      <div key={category.slug} className="category-menu-row">
+                        <Link
+                          href={categoryHref(category)}
+                          data-active={activeCategory?.slug === category.slug}
+                          onFocus={() => setActiveCategorySlug(category.slug)}
+                          onPointerEnter={(event) => {
+                            if (event.pointerType === "mouse")
+                              setActiveCategorySlug(category.slug);
+                          }}
+                          onClick={closeCategoryMenu}
+                        >
+                          {category.name}
+                        </Link>
+                        <button
+                          type="button"
+                          className="category-expand-button"
+                          aria-label={`Show subcategories for ${category.name}`}
+                          aria-expanded={activeCategory?.slug === category.slug}
+                          aria-controls="category-subcategories"
+                          onFocus={() => setActiveCategorySlug(category.slug)}
+                          onClick={(event) => {
+                            setActiveCategorySlug(category.slug);
+                            // Keyboard activation enters the selected panel directly,
+                            // avoiding a trip through every remaining main category.
+                            if (event.detail === 0)
+                              headerRef.current
+                                ?.querySelector<HTMLAnchorElement>(
+                                  "#category-subcategories > a",
+                                )
+                                ?.focus();
+                          }}
+                        >
+                          <span aria-hidden="true">›</span>
+                        </button>
+                      </div>
                     ))}
                   </div>
                 </div>
-                <div className="category-menu-subcategories">
+                <div
+                  id="category-subcategories"
+                  className="category-menu-subcategories"
+                >
                   {activeCategory ? (
                     <>
                       <p className="category-menu-kicker">Subcategories</p>
@@ -224,6 +292,13 @@ export function SiteHeader({
             aria-current={isCollections ? "page" : undefined}
           >
             Collections
+          </Link>
+          <Link
+            className="nav-link"
+            href="/read-reflect"
+            aria-current={isReading ? "page" : undefined}
+          >
+            Read &amp; Reflect
           </Link>
           <Link
             className="nav-link"
@@ -285,6 +360,10 @@ export function SiteHeader({
         >
           Categories
         </Link>
+        <MobileCategoryBrowser
+          categories={categories}
+          onNavigate={() => setIsMenuOpen(false)}
+        />
         <Link
           className="nav-link"
           href="/collections"
@@ -292,6 +371,14 @@ export function SiteHeader({
           onClick={() => setIsMenuOpen(false)}
         >
           Collections
+        </Link>
+        <Link
+          className="nav-link"
+          href="/read-reflect"
+          aria-current={isReading ? "page" : undefined}
+          onClick={() => setIsMenuOpen(false)}
+        >
+          Read &amp; Reflect
         </Link>
         <Link
           className="nav-link"

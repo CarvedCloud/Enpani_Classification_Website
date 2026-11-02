@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { SiteHeader } from "@/components/layout/site-header";
@@ -14,6 +14,38 @@ const categories: TaxonomyCategory[] = [
 ];
 
 describe("SiteHeader", () => {
+  it("keeps a category menu open during touch pointer movement", () => {
+    render(<SiteHeader categories={categories} />);
+    fireEvent.click(screen.getByRole("button", { name: /Categories/ }));
+    const trigger = screen.getByRole("button", { name: /Categories/ });
+    fireEvent.pointerLeave(trigger.closest(".category-menu")!, {
+      pointerType: "touch",
+    });
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("lets touch and keyboard visitors reveal subcategories without navigating", () => {
+    render(<SiteHeader categories={categories} />);
+    fireEvent.click(screen.getByRole("button", { name: /Categories/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show subcategories for Bhagawan" }),
+    );
+    expect(
+      within(screen.getByLabelText("Browse categories")).getByRole("link", {
+        name: "Bhakti",
+      }),
+    ).toHaveAttribute(
+      "href",
+      "/categories/bhagawan-example?subcategory=bhakti-example",
+    );
+    fireEvent.keyDown(screen.getByRole("button", { name: /Categories/ }), {
+      key: "Escape",
+    });
+    expect(screen.getByRole("button", { name: /Categories/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
   it("provides a labelled mobile menu that can be opened and closed", () => {
     render(<SiteHeader />);
 
@@ -29,13 +61,13 @@ describe("SiteHeader", () => {
   it("links to New Arrivals and About while preserving unavailable navigation", () => {
     render(<SiteHeader />);
 
-    expect(screen.getAllByRole("link", { name: "New Arrivals" })[0]).toHaveAttribute(
-      "href",
-      "/new-arrivals",
-    );
     expect(
-      screen.getAllByRole("link", { name: "About" })[0],
-    ).toHaveAttribute("href", "/about");
+      screen.getAllByRole("link", { name: "New Arrivals" })[0],
+    ).toHaveAttribute("href", "/new-arrivals");
+    expect(screen.getAllByRole("link", { name: "About" })[0]).toHaveAttribute(
+      "href",
+      "/about",
+    );
   });
 
   it("uses the supplied squirrel mark and centered brand copy", () => {
@@ -63,7 +95,11 @@ describe("SiteHeader", () => {
     );
 
     fireEvent.pointerEnter(mainCategoryLink);
-    expect(screen.getByRole("link", { name: "Bhakti" })).toHaveAttribute(
+    expect(
+      within(screen.getByLabelText("Browse categories")).getByRole("link", {
+        name: "Bhakti",
+      }),
+    ).toHaveAttribute(
       "href",
       "/categories/bhagawan-example?subcategory=bhakti-example",
     );

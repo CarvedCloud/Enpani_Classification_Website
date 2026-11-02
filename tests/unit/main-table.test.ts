@@ -4,6 +4,27 @@ import { mapMainTableRow } from "@/lib/data/mappers/main-table";
 import { toPublicAudio } from "@/lib/domain/audio";
 
 describe("mapMainTableRow", () => {
+  it("keeps all written fields independent and preserves their exact whitespace", () => {
+    const audio = mapMainTableRow(
+      {
+        Title: "Written wisdom",
+        Description: "  Summary\n\nSecond paragraph.  ",
+        "English Transcription": "Full English\nNext line\n\nLast paragraph.",
+        "Tamil Transcription": "தமிழ் உரை\n\nஅடுத்த பத்தி",
+      },
+      5,
+    );
+    expect(toPublicAudio(audio)).toMatchObject({
+      description: "  Summary\n\nSecond paragraph.  ",
+      englishTranscription: "Full English\nNext line\n\nLast paragraph.",
+      tamilTranscription: "தமிழ் உரை\n\nஅடுத்த பத்தி",
+    });
+    const englishOnly = mapMainTableRow(
+      { Title: "English only", "English Transcription": "Full text" },
+      6,
+    );
+    expect(englishOnly.description).toBeUndefined();
+  });
   it("preserves Unicode and source classification values exactly", () => {
     const audio = mapMainTableRow(
       {

@@ -9,7 +9,7 @@ The deployed catalogue reads the supplied public Enpani spreadsheet server-side.
 ```text
 EnPani # | Title | Translated | Main Category | Subcategory | Audio link | Video link
 Collection Name | Collection Part | Collection Part Order
-Question | Tags | Description
+Question | Tags | Description | English Transcription | Tamil Transcription
 ```
 
 `Audio link` maps to a native-player `direct-audio` source and `Video link` maps to a YouTube source. The mapper also accepts the existing `Video Link`, `Direct Audio URL`, and `YouTube URL` variants. Blank source cells remain blank.
@@ -24,14 +24,36 @@ Collection audios are included only where a Main Table row exactly names a suppl
 
 ## Refresh and reliability
 
-The server validates and caches the complete public library for 15 minutes under the `enpani-live-library` tag. Thus changes are picked up automatically without a deployment. To refresh immediately, set `REVALIDATION_SECRET` in Vercel and call:
+The server validates and caches the complete public library for 15 minutes under the `enpani-live-library` tag. Changes are picked up without a deployment or manual import. Revalidation is triggered by requests, not a scheduled job: after the 15-minute cache expires, the next request can receive the previous snapshot while the fresh snapshot loads in the background. A subsequent request receives the refreshed data. With no visitors, no refresh runs; with an upstream failure, refresh can be delayed. Reload an already-open page to retrieve current content.
+
+To trigger revalidation before the normal interval, set `REVALIDATION_SECRET` in Vercel and call:
 
 ```text
 POST /api/revalidate
 Authorization: Bearer <REVALIDATION_SECRET>
 ```
 
-The endpoint only invalidates cache; it never returns sheet data or secrets. If the public sheet becomes inaccessible or breaks a required mapping, the request fails instead of silently replacing content with stale local CSV data.
+The endpoint marks the cache stale (`revalidateTag` with the `max` profile) and invalidates routes, including Read & Reflect. It does not synchronously fetch new data; the next request starts refresh. It never returns sheet data or secrets. If the public sheet becomes inaccessible or breaks a required mapping, there is no silent fallback to local CSV data. A previous valid cached snapshot may remain available during failed background regeneration; a cold-cache fetch fails visibly.
+
+## Written content: edit only in Sheets
+
+The live Main Table inspected on November 2, 2026 already contains `Description`, `English Transcription`, and `Tamil Transcription`. No Sheet structure change is required for reading:
+
+| Exact header | Website field | Reading section |
+| --- | --- | --- |
+| Description | description | English Summary |
+| English Transcription | englishTranscription | English Transcription |
+| Tamil Transcription | tamilTranscription | Tamil Transcription |
+
+Each nonblank source value is retained verbatim, including paragraph breaks and Tamil Unicode. Empty or whitespace-only cells are absent. The app never copies transcriptions into Description, migrates cell contents, generates text, or writes to the Sheet. Move any legacy full English transcriptions out of Description yourself when convenient; until then, their exact Description text appears under English Summary.
+
+A row with any one written field appears once in `/read-reflect`. If all three become empty it disappears and its reading URL returns 404, while its original listening page remains. Playback pages show links to available written sections, rather than the complete Description. Collections reuse these same reading URLs and maintain their editorial order. All content refreshes through the same cached library snapshot.
+
+## Publication dates
+
+There is **no publication-date column** in the inspected live Main Table. No other field is substituted. Advanced Search displays disabled date inputs with an explanation. EnPani number ranges work now. The date-comparison engine is implemented and tested against strict `YYYY-MM-DD` calendar-day fixtures, with inclusive/open boundaries and missing-date exclusion only when filtering by date.
+
+Before enabling live date filters, confirm the original publication-date source, exact header and format with the owner. A recommended format, subject to approval, is `Publication Date` with `YYYY-MM-DD`. The application does not currently map that proposed header, create it, or modify Sheet structure. Then add the confirmed mapping to `publishedAt` and test actual source values. Import time, row order, audio-host URL dates and collection order are not publication dates.
 
 ## Access and future private mode
 

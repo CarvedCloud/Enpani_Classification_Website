@@ -59,6 +59,12 @@ Collections are separately supplied editorial configuration, not fields inferred
 
 The older `content/collections.json` is retained only as a local fixture; it is not the live collection source.
 
-Source display values retain their spelling, case, and Unicode. Only surrounding whitespace is trimmed during import. Search normalization, introduced later, will be separate from stored display values.
+Source classification/display values retain their spelling, case, and Unicode; the existing importer trims their surrounding whitespace. Written fields are an exception: every character of a nonblank Description, English Transcription and Tamil Transcription is preserved, including surrounding whitespace and line/paragraph breaks.
 
 Search uses NFKC, case, punctuation, and whitespace normalization in a derived matching index. It does not write that normalized text back to an audio, taxonomy, or Sheet value.
+
+## Written content and dates
+
+`PublicAudio` carries separate optional `description`, `englishTranscription` and `tamilTranscription` strings from those exact Sheet headers. They remain searchable in full regardless of reading-page eligibility or playback-page presentation. Eligibility is simply at least one nonblank written field; there is no publication-status field. Reading and listening use the same ID and slug.
+
+`publishedAt` remains an optional domain field, but the current live Sheet has no corresponding publication-date column or mapping. Date filters accept verified ISO calendar days only; no date is invented or inferred.

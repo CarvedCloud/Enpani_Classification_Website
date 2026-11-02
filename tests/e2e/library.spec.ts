@@ -91,10 +91,9 @@ test("the search catalogue exposes only primary taxonomy filters", async ({
   await expect(page.getByLabel("Sub Group")).toHaveCount(0);
 });
 
-test("desktop Categories remains open while entering and scrolling its menu", async (
-  { page },
-  testInfo,
-) => {
+test("desktop Categories remains open while entering and scrolling its menu", async ({
+  page,
+}, testInfo) => {
   test.skip(testInfo.project.name !== "chromium", "Desktop-only menu.");
 
   await page.goto("/");
@@ -106,15 +105,47 @@ test("desktop Categories remains open while entering and scrolling its menu", as
   await menu.locator(".category-menu-list").first().hover();
   await page.mouse.wheel(0, 360);
   await expect(menu).toBeVisible();
+  await expect
+    .poll(() =>
+      menu
+        .locator(".category-menu-list")
+        .first()
+        .evaluate((el) => el.scrollTop),
+    )
+    .toBeGreaterThan(0);
+});
+
+test("keyboard visitors can enter the chosen subcategory panel and dismiss it", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "Desktop keyboard journey.");
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: /^Categories/ });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const expand = page.getByRole("button", {
+    name: "Show subcategories for The Bigger Picture",
+    exact: true,
+  });
+  await expand.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#category-subcategories > a")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.locator("#category-subcategories .category-menu-list a").first(),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
 });
 
 test("a visitor can browse a source-backed category to an audio", async ({
   page,
 }) => {
   await page.goto("/categories");
-  await page.getByRole("link", { name: /Getting Started/ }).click();
+  await page.getByRole("link", { name: /Updates & Announcements/ }).click();
   await expect(
-    page.getByRole("heading", { name: "Getting Started", level: 1 }),
+    page.getByRole("heading", { name: "Updates & Announcements", level: 1 }),
   ).toBeVisible();
 
   await page
@@ -139,7 +170,9 @@ test("video detail uses one divider and a reduced record-title scale", async ({
   );
   const titleSize = await page
     .locator(".audio-detail-copy .catalogue-title")
-    .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+    .evaluate((element) =>
+      Number.parseFloat(getComputedStyle(element).fontSize),
+    );
   const viewportWidth = page.viewportSize()?.width ?? 0;
   const sharedCatalogueTitleSize = Math.min(
     Math.max(viewportWidth * 0.05, 48),
@@ -148,7 +181,9 @@ test("video detail uses one divider and a reduced record-title scale", async ({
   expect(titleSize).toBeLessThan(sharedCatalogueTitleSize);
 });
 
-test("New Arrivals shows the final 20 live catalogue rows", async ({ page }) => {
+test("New Arrivals shows the final 20 live catalogue rows", async ({
+  page,
+}) => {
   await page.goto("/new-arrivals");
 
   await expect(
@@ -190,10 +225,9 @@ test("mobile navigation opens and reaches search", async ({
   await expect(page).toHaveURL("/categories");
 });
 
-test("mobile hero places the library action on the Krishna banner", async (
-  { page },
-  testInfo,
-) => {
+test("mobile hero places the library action on the Krishna banner", async ({
+  page,
+}, testInfo) => {
   test.skip(testInfo.project.name !== "mobile-chrome", "Mobile-only layout.");
 
   await page.goto("/");

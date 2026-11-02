@@ -74,7 +74,12 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
               <p className="collection-part-description">{part.description}</p>
             ) : null}
             {audios.length ? (
-              <AudioList audios={audios} firstItemNumber={1} showTaxonomy />
+              <AudioList
+                audios={audios}
+                firstItemNumber={1}
+                showTaxonomy
+                showReadingLinks
+              />
             ) : (
               <p className="empty-state">
                 No approved audios have been mapped to this part yet.

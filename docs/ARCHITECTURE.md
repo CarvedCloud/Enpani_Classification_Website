@@ -16,7 +16,7 @@ Live library repository
 Header-based mapper and Zod validation
 ```
 
-Server Components are the default. The player, menus, and search controls are client components. Public Google Sheets reads live in server-only modules and are never imported by client components.
+Server Components are the default. The player and header menus are client components; search uses server-rendered GET forms and native selects/disclosures. Public Google Sheets reads live in server-only modules and are never imported by client components.
 
 Phase 2 adds the shared `SiteHeader` and `SiteFooter` layout components. `SiteHeader` is a narrowly scoped client component because its mobile menu has local interactive state; the homepage remains a Server Component.
 
@@ -47,7 +47,15 @@ The primary-taxonomy service derives Main Category → Subcategory while preserv
 
 Phase 4 adds a server-rendered search route that reads URL query parameters in its Page Server Component. `lib/search/catalogue-search.ts` creates a normalized matching index only; it never rewrites stored or rendered source text. Search considers public titles, translations, both classification systems, Question, Tags, and approved future enrichment fields. Its visible filters are intentionally limited to Main Category and Subcategory; Main Group and Sub Group remain searchable text but are not public filter controls.
 
-The search route returns only one paginated page of public records. It has no client-side full-catalogue payload and no access to editorial metadata.
+The search route returns only one paginated page of public records. It has no client-side full-catalogue payload and no access to editorial metadata. The index includes EnPani number, both titles, full summaries/transcriptions, tags, public classifications, explicit collection memberships, and other mapped public metadata. Derived normalized fields use a WeakMap per record; query terms are prepared once. Exact number matches rank first, including `#3759` and `EnPani 3759`. Duplicate record IDs are removed; different source records sharing a number remain separate.
+
+Number ranges compare numeric values inclusively. Date ranges compare strict ISO calendar days and combine with text, category and number filters using AND. Invalid ranges return visible validation errors, including direct malformed URLs. Since no live publication-date field exists, date controls are disabled and an attempted date query is explicitly rejected. Query-string pagination retains every active filter.
+
+## Read & Reflect
+
+`lib/reading/written-content.ts` defines eligibility and the three independent source sections. `/read-reflect` filters the complete sheet catalogue for any nonblank written field, then searches/filters and paginates 16 unique records. Cards use original source text with a CSS-clipped preview, with no generated summaries. `/read-reflect/[audioSlug]` shares the listening record's slug and renders available sections only, with anchor navigation and a Listen to Original EnPani link. Missing/ineligible records return 404.
+
+Written content is rendered as escaped React text with `white-space: pre-wrap`, never HTML or Markdown execution. Listening pages expose section links instead of full descriptions; collection entries expose Listen and the available reading links without changing their membership or sequence. The same 15-minute server snapshot supplies search, reading, listening and collections. The live cache key has a schema version so deployment of new field mappings does not reuse older cached record shapes. No CMS, separate content copy or Sheet writes are introduced.
 
 ## Collections
 
@@ -57,11 +65,13 @@ Collection configuration is validated for unique IDs/slugs, matching part owners
 
 ## Audio details and playback
 
-Phase 6 adds `/audio/[audioSlug]`, a server-rendered record view reached from catalogue, search, and collection lists. It displays the Enpani number and title, plus only public source-backed values, with optional slots for approved future duration, language, speaker, and description. It does not use generic or invented artwork. Its embedded-video section deliberately relies on the record-facts bottom divider rather than adding a duplicate divider of its own.
+Phase 6 adds `/audio/[audioSlug]`, a server-rendered record view reached from catalogue, search, and collection lists. It displays the Enpani number and title, plus only public source-backed metadata and available reading links. Full descriptions/transcriptions belong on Read & Reflect pages. It does not use generic or invented artwork. Its embedded-video section deliberately relies on the record-facts bottom divider rather than adding a duplicate divider of its own.
 
 `AudioSourceActions` selects sources by `kind`: `direct-audio` activates the native Enpani player. Approved YouTube sources render in a responsive embed on the record detail page; both source kinds can coexist on one record. The root-layout player persists through client-side page navigation and supports pause/resume, stop-to-start, close, seek, volume, rate, and queue navigation across direct-playable items. It does not download, proxy, or store media, and it does not expose Sheets or editorial data.
 
-The shared server layout supplies the live ordered taxonomy to the client-side header. Its desktop Categories trigger opens a two-column menu: Main Categories on the left, and the selected (hovered or focused) category’s exact source-backed Subcategories on the right. Mobile navigation retains its compact route link because the two-column interaction does not fit a narrow screen.
+The shared server layout supplies the live ordered taxonomy to the client-side header. Its desktop Categories trigger opens a two-column menu: Main Categories on the left, and the selected category's exact source-backed Subcategories on the right. Hover applies only to mouse pointers. Separate expansion buttons allow tapping without navigating; category links still navigate directly. Escape, outside taps and focus leaving the menu dismiss it. Scrolling uses bounded native overflow with touch panning and scroll containment, without intercepted touchmove events.
+
+At widths up to 1100px, navigation retains its Categories route link and adds a compact native-disclosure category browser. Its nested disclosures expose every subcategory with tap and keyboard controls. Both navigation sizes link to Read & Reflect.
 
 ## Catalogue scale and caching
 

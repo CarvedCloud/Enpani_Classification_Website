@@ -31,6 +31,8 @@ export async function POST(request: Request) {
   revalidatePath("/");
   revalidatePath("/categories");
   revalidatePath("/search");
+  revalidatePath("/read-reflect");
+  revalidatePath("/read-reflect/[audioSlug]", "page");
   revalidatePath("/collections");
   revalidatePath("/sitemap.xml");
   revalidatePath("/audio/[audioSlug]", "page");

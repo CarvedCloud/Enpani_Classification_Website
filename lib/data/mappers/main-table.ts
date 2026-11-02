@@ -26,6 +26,8 @@ export const MAIN_TABLE_HEADERS = {
   language: "Language",
   durationSeconds: "Duration Seconds",
   description: "Description",
+  englishTranscription: "English Transcription",
+  tamilTranscription: "Tamil Transcription",
   artworkUrl: "Artwork URL",
   scripture: "Scripture",
   occasion: "Occasion",
@@ -36,6 +38,11 @@ export type MainTableRow = Record<string, string | undefined>;
 function optionalText(value: string | undefined): string | undefined {
   const trimmed = value?.trim();
   return trimmed || undefined;
+}
+
+/** Preserve every nonblank character of Sheet-authored written content. */
+function writtenText(value: string | undefined): string | undefined {
+  return value?.trim() ? value : undefined;
 }
 
 function stableAudioId(seed: string): string {
@@ -175,7 +182,11 @@ export function mapMainTableRow(
       MAIN_TABLE_HEADERS.durationSeconds,
       sourceRow,
     ),
-    description: optionalText(row[MAIN_TABLE_HEADERS.description]),
+    description: writtenText(row[MAIN_TABLE_HEADERS.description]),
+    englishTranscription: writtenText(
+      row[MAIN_TABLE_HEADERS.englishTranscription],
+    ),
+    tamilTranscription: writtenText(row[MAIN_TABLE_HEADERS.tamilTranscription]),
     thumbnailUrl: optionalText(row[MAIN_TABLE_HEADERS.artworkUrl]),
     scripture: optionalText(row[MAIN_TABLE_HEADERS.scripture]),
     occasion: optionalText(row[MAIN_TABLE_HEADERS.occasion]),
