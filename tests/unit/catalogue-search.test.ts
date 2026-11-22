@@ -7,7 +7,6 @@ import {
   resolveSearchQuery,
   searchAudios,
   searchPageHref,
-  searchValidationErrors,
 } from "@/lib/search/catalogue-search";
 
 const audios: PublicAudio[] = [
@@ -117,14 +116,6 @@ describe("catalogue search", () => {
       audioNumber,
       tags: [],
       sources: [],
-      publishedAt: [
-        "2026-03-31",
-        "2026-04-01",
-        "2026-07-15",
-        "2026-10-31",
-        "2026-11-01",
-        undefined,
-      ][i],
     }),
   );
 
@@ -151,16 +142,11 @@ describe("catalogue search", () => {
       q: "Dharma",
       numberFrom: "50",
       numberTo: "100",
-      dateFrom: "2026-04-01",
-      dateTo: "2026-10-31",
       mainCategory: "Festivals",
       subcategory: "Pongal",
     });
     expect(searchPageHref(query, 2)).toBe(
-      "/search?q=Dharma&mainCategory=Festivals&subcategory=Pongal&numberFrom=50&numberTo=100&dateFrom=2026-04-01&dateTo=2026-10-31&page=2",
-    );
-    expect(searchValidationErrors(query, false)).toContain(
-      "Date filtering is unavailable because the catalogue has no reliable publication dates.",
+      "/search?q=Dharma&mainCategory=Festivals&subcategory=Pongal&numberFrom=50&numberTo=100&page=2",
     );
     for (const numberFrom of ["-1", "5.5", "Infinity", "1e3"])
       expect(searchAudios(ranged, { numberFrom })).toEqual([]);
@@ -179,8 +165,6 @@ describe("catalogue search", () => {
         subcategory: "Pongal",
         numberFrom: "50",
         numberTo: "100",
-        dateFrom: "2026-04-01",
-        dateTo: "2026-10-31",
       }).map((a) => a.audioNumber),
     ).toEqual(["75"]);
     expect(
@@ -206,34 +190,22 @@ describe("catalogue search", () => {
     ).toEqual(["6000"]);
   });
 
-  it("combines dates, numbers, text and taxonomy inclusively, ignoring missing dates safely", () => {
+  it("ignores retired date parameters on existing links while keeping other filters", () => {
+    const query = resolveSearchQuery({
+      q: "Dharma",
+      numberFrom: "50",
+      numberTo: "100",
+      dateFrom: "invalid",
+      dateTo: "2026-01-01",
+    });
+    expect(query).not.toHaveProperty("dateFrom");
+    expect(query).not.toHaveProperty("dateTo");
     expect(
-      searchAudios(ranged, {
-        dateFrom: "2026-04-01",
-        dateTo: "2026-10-31",
-      }).map((a) => a.audioNumber),
+      searchAudios(ranged, query).map((audio) => audio.audioNumber),
     ).toEqual(["50", "75", "100"]);
-    expect(
-      searchAudios(ranged, {
-        query: "dharma",
-        numberFrom: "75",
-        numberTo: "100",
-        dateFrom: "2026-04-01",
-        dateTo: "2026-10-31",
-      }).map((a) => a.audioNumber),
-    ).toEqual(["75", "100"]);
-    expect(
-      searchAudios(ranged, { dateTo: "2026-04-01" }).map((a) => a.audioNumber),
-    ).toEqual(["49", "50"]);
-    expect(
-      searchAudios(ranged, { dateFrom: "2026-10-31" }).map(
-        (a) => a.audioNumber,
-      ),
-    ).toEqual(["100", "101"]);
-    expect(searchAudios(ranged, { dateFrom: "2026-02-30" })).toEqual([]);
-    expect(
-      searchAudios(ranged, { dateFrom: "2026-11-01", dateTo: "2026-04-01" }),
-    ).toEqual([]);
+    expect(searchPageHref(query, 2)).toBe(
+      "/search?q=Dharma&numberFrom=50&numberTo=100&page=2",
+    );
   });
   it("normalizes whitespace and punctuation for matching without changing source display values", () => {
     expect(normalizeSearchText("  Why?   Why? Why? ")).toBe("why why why");

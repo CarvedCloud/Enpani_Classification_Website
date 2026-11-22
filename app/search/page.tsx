@@ -8,7 +8,6 @@ import { catalogueRepository } from "@/lib/data/catalogue-repository";
 import {
   buildSearchFacetOptions,
   resolveSearchQuery,
-  hasPublicationDates,
   searchAudios,
   searchValidationErrors,
   type ResolvedSearchQuery,
@@ -38,9 +37,7 @@ function resultHeading(query: ResolvedSearchQuery): string {
     query.mainCategory ||
     query.subcategory ||
     query.numberFrom ||
-    query.numberTo ||
-    query.dateFrom ||
-    query.dateTo
+    query.numberTo
   ) {
     return "Filtered catalogue";
   }
@@ -52,8 +49,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const rawSearchParams = await searchParams;
   const query = resolveSearchQuery(rawSearchParams);
   const catalogue = await catalogueRepository.getAll();
-  const datesAvailable = hasPublicationDates(catalogue);
-  const errors = searchValidationErrors(query, datesAvailable);
+  const errors = searchValidationErrors(query);
   const results = errors.length ? [] : searchAudios(catalogue, query);
   const pagination = paginateAudios(results, firstValue(rawSearchParams.page));
 
@@ -71,7 +67,6 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         <SearchControls
           facets={buildSearchFacetOptions(catalogue)}
           query={query}
-          datesAvailable={datesAvailable}
           errors={errors}
         />
       </section>

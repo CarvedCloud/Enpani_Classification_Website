@@ -67,4 +67,4 @@ Search uses NFKC, case, punctuation, and whitespace normalization in a derived m
 
 `PublicAudio` carries separate optional `description`, `englishTranscription` and `tamilTranscription` strings from those exact Sheet headers. They remain searchable in full regardless of reading-page eligibility or playback-page presentation. Eligibility is simply at least one nonblank written field; there is no publication-status field. Reading and listening use the same ID and slug.
 
-`publishedAt` remains an optional domain field, but the current live Sheet has no corresponding publication-date column or mapping. Date filters accept verified ISO calendar days only; no date is invented or inferred.
+`publishedAt` remains an optional domain field for metadata compatibility, but the current live Sheet has no corresponding publication-date mapping. Date filtering has been removed at the owner's request; no dates or Sheet fields are invented.

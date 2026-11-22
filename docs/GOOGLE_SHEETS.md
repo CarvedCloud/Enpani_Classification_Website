@@ -51,9 +51,7 @@ A row with any one written field appears once in `/read-reflect`. If all three b
 
 ## Publication dates
 
-There is **no publication-date column** in the inspected live Main Table. No other field is substituted. Advanced Search displays disabled date inputs with an explanation. EnPani number ranges work now. The date-comparison engine is implemented and tested against strict `YYYY-MM-DD` calendar-day fixtures, with inclusive/open boundaries and missing-date exclusion only when filtering by date.
-
-Before enabling live date filters, confirm the original publication-date source, exact header and format with the owner. A recommended format, subject to approval, is `Publication Date` with `YYYY-MM-DD`. The application does not currently map that proposed header, create it, or modify Sheet structure. Then add the confirmed mapping to `publishedAt` and test actual source values. Import time, row order, audio-host URL dates and collection order are not publication dates.
+Date search, including its controls, notices, comparison and validation logic, was removed at the owner's request on November 22, 2026. Advanced Search retains inclusive/open EnPani number ranges, combined with text/category/subcategory filters. Old date parameters on saved URLs are ignored. No publication-date column or Google Sheet change is required. The underlying optional `publishedAt` domain field remains intact for existing metadata compatibility.
 
 ## Access and future private mode
 

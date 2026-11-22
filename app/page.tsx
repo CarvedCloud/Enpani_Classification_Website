@@ -127,14 +127,6 @@ export default async function HomePage() {
           </article>
         </div>
       </section>
-
-      <aside className="readiness-note" aria-label="Catalogue status">
-        <div className="readiness-note-inner">
-          The catalogue, collection mappings, featured links, and category order
-          refresh automatically from the Enpani Google Sheet. No internal
-          volunteer or review fields are published.
-        </div>
-      </aside>
     </main>
   );
 }

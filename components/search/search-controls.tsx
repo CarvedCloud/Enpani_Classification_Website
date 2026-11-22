@@ -9,7 +9,6 @@ type SearchControlsProps = {
   facets: SearchFacetOptions;
   query: ResolvedSearchQuery;
   action?: "/search" | "/read-reflect";
-  datesAvailable?: boolean;
   errors?: string[];
 };
 
@@ -43,12 +42,9 @@ export function SearchControls({
   facets,
   query,
   action = "/search",
-  datesAvailable = false,
   errors = [],
 }: SearchControlsProps) {
-  const advancedActive = Boolean(
-    query.numberFrom || query.numberTo || query.dateFrom || query.dateTo,
-  );
+  const advancedActive = Boolean(query.numberFrom || query.numberTo);
   return (
     <form
       key={`${action}:${JSON.stringify(query)}`}
@@ -118,39 +114,7 @@ export function SearchControls({
               defaultValue={query.numberTo}
             />
           </label>
-          <label className="search-filter-label" htmlFor="search-date-from">
-            <span>Date From</span>
-            <input
-              id="search-date-from"
-              type="date"
-              name="dateFrom"
-              defaultValue={query.dateFrom}
-              disabled={!datesAvailable}
-              aria-describedby={
-                !datesAvailable ? "publication-date-notice" : undefined
-              }
-            />
-          </label>
-          <label className="search-filter-label" htmlFor="search-date-to">
-            <span>Date To</span>
-            <input
-              id="search-date-to"
-              type="date"
-              name="dateTo"
-              defaultValue={query.dateTo}
-              disabled={!datesAvailable}
-              aria-describedby={
-                !datesAvailable ? "publication-date-notice" : undefined
-              }
-            />
-          </label>
         </div>
-        {!datesAvailable ? (
-          <p id="publication-date-notice" className="search-help">
-            Date filtering is unavailable: the catalogue has no reliable
-            publication dates yet.
-          </p>
-        ) : null}
       </details>
       {errors.length ? (
         <div className="search-errors" role="alert">

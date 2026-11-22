@@ -20,7 +20,8 @@ test("advanced ranges combine with categories, retain pagination and clear", asy
 }) => {
   await page.goto("/search?numberFrom=50&numberTo=100");
   await expect(page.getByLabel("From EnPani Number")).toHaveValue("50");
-  await expect(page.getByLabel("Date From")).toBeDisabled();
+  await expect(page.getByLabel("Date From")).toHaveCount(0);
+  await expect(page.getByLabel("Date To")).toHaveCount(0);
   for (const text of await page.locator(".audio-number").allTextContents()) {
     expect(Number(text.match(/#(\d+)/)?.[1])).toBeGreaterThanOrEqual(50);
     expect(Number(text.match(/#(\d+)/)?.[1])).toBeLessThanOrEqual(100);

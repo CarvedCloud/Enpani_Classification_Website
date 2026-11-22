@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SearchControls } from "@/components/search/search-controls";
 
 describe("SearchControls", () => {
-  it("keeps advanced ranges in the GET form and explains unavailable dates", () => {
+  it("keeps advanced number ranges without date controls or notices", () => {
     render(
       <SearchControls
         facets={{ mainCategories: [], subcategories: [] }}
@@ -14,16 +14,15 @@ describe("SearchControls", () => {
           numberFrom: "50",
           numberTo: "100",
         }}
-        datesAvailable={false}
       />,
     );
     expect(screen.getByLabelText("From EnPani Number")).toHaveValue(50);
     expect(screen.getByLabelText("To EnPani Number")).toHaveValue(100);
-    expect(screen.getByLabelText("Date From")).toBeDisabled();
-    expect(screen.getByLabelText("Date To")).toBeDisabled();
+    expect(screen.queryByLabelText("Date From")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Date To")).not.toBeInTheDocument();
     expect(
-      screen.getByText(/no reliable publication dates/i),
-    ).toBeInTheDocument();
+      screen.queryByText(/no reliable publication dates/i),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Clear Filters" })).toHaveAttribute(
       "href",
       "/search",

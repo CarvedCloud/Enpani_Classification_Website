@@ -32,7 +32,7 @@ Search and unbuilt routes are visibly disabled rather than presented as working 
 
 ## About page
 
-`/about` uses the same calm editorial reading system for the approved EnPani introduction: a serif title and readable, gently spaced prose without additional imagery or inferred claims. The existing About item is active in desktop and mobile navigation.
+`/about` uses the same calm editorial reading system for the owner's complete November 22, 2026 text: a serif title, italic subtitle, six section headings, four bullet points, readable paragraphs, bold emphasis and an italic closing. The existing About item is active in desktop and mobile navigation. The shared footer displays the exact short disclaimer and clickable feedback email in readable, unobtrusive type on all pages.
 
 ## Phase 6 implementation
 
@@ -58,7 +58,7 @@ On desktop, the Categories navigation item is an ordered two-column discovery me
 
 ## Search and reading improvements (November 2026)
 
-Search retains its existing field, source-backed category/subcategory selects, sort and results. An expandable Advanced Search disclosure adds inclusive EnPani number ranges and date controls; active range filters keep it open. Date inputs explain their unavailable state while the Sheet has no reliable publication-date field. Clear Filters resets the complete query. Result metadata identifies matching fields.
+Search retains its existing field, source-backed category/subcategory selects, sort and results. An expandable Advanced Search disclosure provides inclusive EnPani number ranges; active range filters keep it open. Date controls and the unavailable-date notice were removed on November 22, 2026. The remaining range controls occupy two columns on larger screens and one on phones. Clear Filters resets the complete query. Result metadata identifies matching fields.
 
 Read & Reflect uses the same ivory, maroon and gold visual language. Two-column article cards become one column on phones, showing the record number, supplied titles, exact classifications, original text previews and available written formats. Preview clipping is visual only. Dedicated reading pages use a narrow comfortable text measure, generous line spacing, source-preserved paragraphs and Tamil content, anchor links to available sections and a prominent return-to-listening action. Audio playback pages show reading links rather than full descriptions.
 

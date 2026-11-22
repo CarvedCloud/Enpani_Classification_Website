@@ -13,4 +13,4 @@
 - The local CSV adapter retains the historically approved temporary YouTube fixture. The deployed site reads only the live Sheet and does not add that placeholder to live records or copy it into Sheets.
 - Every EnPani with at least one nonblank written field is eligible for Read & Reflect automatically. Empty all three fields to remove the reading entry without removing the listening record. There is no draft/approval flag to maintain.
 - Keep existing legacy English text in Description until you choose to move it to English Transcription yourself. The website will display it exactly under English Summary in the meantime.
-- The live Sheet has no publication-date field. Confirm the intended source/header/format before adding one; no other date or row ordering is used as a substitute.
+- Date search has been removed at the owner's request. No publication-date column or other Sheet structure change is required.

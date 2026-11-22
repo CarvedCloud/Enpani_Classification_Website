@@ -49,7 +49,9 @@ Phase 4 adds a server-rendered search route that reads URL query parameters in i
 
 The search route returns only one paginated page of public records. It has no client-side full-catalogue payload and no access to editorial metadata. The index includes EnPani number, both titles, full summaries/transcriptions, tags, public classifications, explicit collection memberships, and other mapped public metadata. Derived normalized fields use a WeakMap per record; query terms are prepared once. Exact number matches rank first, including `#3759` and `EnPani 3759`. Duplicate record IDs are removed; different source records sharing a number remain separate.
 
-Number ranges compare numeric values inclusively. Date ranges compare strict ISO calendar days and combine with text, category and number filters using AND. Invalid ranges return visible validation errors, including direct malformed URLs. Since no live publication-date field exists, date controls are disabled and an attempted date query is explicitly rejected. Query-string pagination retains every active filter.
+Number ranges compare numeric values inclusively and combine with text and exact category/subcategory filters using AND. Invalid number ranges return visible validation errors, including direct malformed URLs. Date search was removed at the owner's request on November 22, 2026: old date parameters are ignored and omitted from pagination links. Query-string pagination retains every supported filter.
+
+The shared `SiteFooter` in the root layout displays the owner's exact independent-initiative disclaimer and a `mailto:enpanilibrary@gmail.com` feedback link on every page. It remains in document flow. The home page no longer displays the internal Sheet-refresh/privacy implementation note; synchronisation and privacy protections are unchanged.
 
 ## Read & Reflect
 

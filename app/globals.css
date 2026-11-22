@@ -921,12 +921,33 @@ summary:focus-visible {
   margin-top: 1.5rem;
 }
 
-.about-prose .about-mantra {
+.about-prose h2 {
+  margin: 0 0 1.25rem;
   color: var(--enpani-maroon);
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(1.55rem, 2.6vw, 2rem);
   font-weight: 500;
   line-height: 1.25;
+}
+
+.about-prose section + section {
+  margin-top: 2.75rem;
+}
+.about-prose ul {
+  margin: 1rem 0 1.5rem;
+  padding-left: 1.5rem;
+  list-style: disc;
+}
+.about-prose li + li {
+  margin-top: 0.6rem;
+}
+.about-prose hr {
+  margin: 2.5rem 0;
+  border: 0;
+  border-top: 1px solid var(--enpani-border);
+}
+.about-closing {
+  color: var(--enpani-maroon);
 }
 
 .category-directory,
@@ -1261,15 +1282,10 @@ summary:focus-visible {
   font-weight: 400;
   letter-spacing: normal;
 }
-.search-filter-label input:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
 .search-filter-label input:focus-visible {
   outline: 3px solid var(--enpani-gold);
   outline-offset: 2px;
 }
-.search-help,
 .search-match {
   color: var(--enpani-muted);
   font-size: 0.8rem;
@@ -1958,6 +1974,24 @@ summary:focus-visible {
 
 .footer-link {
   color: inherit;
+}
+
+.footer-notices {
+  max-width: 64rem;
+  margin-top: 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.75;
+  color: #f9edcf;
+}
+.footer-notices p {
+  margin: 0;
+}
+.footer-notices p + p {
+  margin-top: 0.75rem;
+}
+.footer-notices a {
+  overflow-wrap: anywhere;
+  text-underline-offset: 0.2em;
 }
 
 @media (max-width: 1100px) {

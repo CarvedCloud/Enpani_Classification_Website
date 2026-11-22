@@ -8,7 +8,19 @@ export function SiteFooter() {
         <div className="footer-divider" />
         <div className="footer-meta">
           <p>ENPANI · Digital Spiritual Library</p>
-          <p>Contact details will be added when confirmed.</p>
+        </div>
+        <div className="footer-notices">
+          <p>
+            Disclaimer: This is an independent, personal initiative, not
+            officially affiliated with or endorsed by Velukkudi Discourses or
+            its associated organisations.
+          </p>
+          <p>
+            Suggestions &amp; Feedback:{" "}
+            <a className="footer-link" href="mailto:enpanilibrary@gmail.com">
+              enpanilibrary@gmail.com
+            </a>
+          </p>
         </div>
       </div>
     </footer>

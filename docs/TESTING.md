@@ -36,7 +36,7 @@ Current unit coverage checks:
 - final-source-row New Arrivals selection and reverse display ordering;
 - privacy-enhanced YouTube embed URL conversion and a featured-audio journey from `View Enpani` to its embedded video;
 - accessible Categories-menu opening, exact source-backed category routes, and hover/focus subcategory disclosure.
-- public About navigation and the approved `Discover. Reflect. Practise.` route content;
+- public About navigation, the complete supplied section structure and responsive reading layout;
 - a video-detail layout with no duplicate divider and a reduced audio-detail title scale;
 - public Main Table EnPani # identity, `Audio link`/`Video link` source enrichment (including existing header variants), and explicit collection-membership mapping;
 - public Visualization-feed parsing, exact Unicode preservation, Group Headings category/subcategory ordering, collection parts, featured YouTube entries, and revalidation-secret verification.
@@ -48,7 +48,20 @@ The deployed browser journeys use the supplied public Sheet. The older local CSV
 
 Playwright uses `127.0.0.1` locally; that development-only origin is listed in Next's `allowedDevOrigins` so browser tests can load Next development assets. It does not affect deployed production origins.
 
-## Search, reading and tablet verification — November 2, 2026
+## Final content/search updates — November 22, 2026
+
+- Lint, type checks, production build, diff whitespace checks and all 80 unit/component tests passed.
+- Full Playwright suite: 54 passed, 4 expected desktop/mobile applicability skips.
+- New `tests/e2e/final-updates.spec.ts` checks the exact footer disclaimer and mailto destination across home, categories, search, audio playback, Read & Reflect (listing and reader), collections (listing and detail), and About.
+- Both search forms expose only number ranges in Advanced Search; existing combined text/category/range, pagination, open boundaries, validation and reset tests remain. Retired date URL parameters are ignored and omitted from pagination; date filtering logic is removed.
+- About headings, bullet list, closing text, horizontal-overflow absence and footer non-overlap are checked at 390px, 800px and 1280px widths. Full-page screenshots were visually reviewed on phone and desktop layouts. Axe found no serious/critical violations on About; existing representative-page checks also passed.
+- The public Sheet-refresh/privacy note is absent on tested pages. Data sync, importers, collection ordering, classifications, privacy and the audio provider were not changed.
+
+The email is a standard `mailto:enpanilibrary@gmail.com` link. Tests verify the correct destination; they do not launch a user's installed email application. OS email-handler setup and physical-device Safari rendering still require manual verification. Tablet checks use the existing Chromium touch emulation; no new real-device claim is made.
+
+## Historical search, reading and tablet verification — November 2, 2026
+
+This section records the earlier release. Date controls and date-engine tests described here were subsequently removed on November 22, 2026; current tests retain number/text/taxonomy filtering and ignore retired date URL parameters.
 
 - `npm run lint`: passed.
 - `npm run test`: 80 tests passed in 20 files.

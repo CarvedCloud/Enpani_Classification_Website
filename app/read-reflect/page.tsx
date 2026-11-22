@@ -6,7 +6,6 @@ import { catalogueRepository } from "@/lib/data/catalogue-repository";
 import { isReadable } from "@/lib/reading/written-content";
 import {
   buildSearchFacetOptions,
-  hasPublicationDates,
   resolveSearchQuery,
   searchAudios,
   searchValidationErrors,
@@ -28,8 +27,7 @@ export default async function ReadReflectPage({
   const query = resolveSearchQuery(params);
   const catalogue = await catalogueRepository.getAll();
   const articles = catalogue.filter(isReadable);
-  const datesAvailable = hasPublicationDates(articles);
-  const errors = searchValidationErrors(query, datesAvailable);
+  const errors = searchValidationErrors(query);
   const results = errors.length ? [] : searchAudios(articles, query);
   const page = Array.isArray(params.page) ? params.page[0] : params.page;
   const pagination = paginateAudios(results, page);
@@ -49,7 +47,6 @@ export default async function ReadReflectPage({
           facets={buildSearchFacetOptions(articles)}
           query={query}
           action="/read-reflect"
-          datesAvailable={datesAvailable}
           errors={errors}
         />
       </section>

@@ -77,7 +77,9 @@ test("a visitor can read the EnPani About page", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "About EnPani", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByText("Discover. Reflect. Practise.")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Explore, Reflect and Practise" }),
+  ).toBeVisible();
 });
 
 test("the search catalogue exposes only primary taxonomy filters", async ({

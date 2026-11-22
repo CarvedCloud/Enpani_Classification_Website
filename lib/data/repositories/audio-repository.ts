@@ -6,8 +6,6 @@ export type SearchQuery = {
   subcategory?: string;
   numberFrom?: string;
   numberTo?: string;
-  dateFrom?: string;
-  dateTo?: string;
   mainGroup?: string;
   subGroup?: string;
   collectionId?: string;

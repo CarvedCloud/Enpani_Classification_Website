@@ -8,12 +8,7 @@ export type SearchFacetOptions = {
 
 export type ResolvedSearchQuery = Pick<
   SearchQuery,
-  | "mainCategory"
-  | "subcategory"
-  | "numberFrom"
-  | "numberTo"
-  | "dateFrom"
-  | "dateTo"
+  "mainCategory" | "subcategory" | "numberFrom" | "numberTo"
 > & {
   query: string;
   sort: "relevance" | "title-asc";
@@ -45,8 +40,6 @@ export function resolveSearchQuery(
     subcategory: optionalQueryValue(query.subcategory),
     numberFrom: optionalQueryValue(query.numberFrom),
     numberTo: optionalQueryValue(query.numberTo),
-    dateFrom: optionalQueryValue(query.dateFrom),
-    dateTo: optionalQueryValue(query.dateTo),
     sort:
       optionalQueryValue(query.sort) === "title-asc"
         ? "title-asc"
@@ -67,8 +60,6 @@ export function searchPageHref(
     "subcategory",
     "numberFrom",
     "numberTo",
-    "dateFrom",
-    "dateTo",
   ] as const) {
     if (query[key]) params.set(key, query[key]);
   }
@@ -85,26 +76,7 @@ export function parseAudioNumber(
   return Number.isSafeInteger(number) && number >= 0 ? number : undefined;
 }
 
-/** Accept unambiguous calendar days only; never guess locale-specific dates. */
-export function publicationDateKey(
-  value: string | undefined,
-): string | undefined {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
-  const parsed = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(parsed.getTime()) &&
-    parsed.toISOString().slice(0, 10) === value
-    ? value
-    : undefined;
-}
-
-export function hasPublicationDates(audios: readonly PublicAudio[]): boolean {
-  return audios.some((audio) => Boolean(publicationDateKey(audio.publishedAt)));
-}
-
-export function searchValidationErrors(
-  query: SearchQuery,
-  datesAvailable = true,
-): string[] {
+export function searchValidationErrors(query: SearchQuery): string[] {
   const errors: string[] = [];
   for (const [label, value] of [
     ["From EnPani Number", query.numberFrom],
@@ -120,19 +92,6 @@ export function searchValidationErrors(
   ) {
     errors.push("From EnPani Number must not exceed To EnPani Number.");
   }
-  for (const [label, value] of [
-    ["Date From", query.dateFrom],
-    ["Date To", query.dateTo],
-  ] as const) {
-    if (value && !publicationDateKey(value))
-      errors.push(`${label} must be a valid calendar date (YYYY-MM-DD).`);
-  }
-  if (query.dateFrom && query.dateTo && query.dateFrom > query.dateTo)
-    errors.push("Date From must not be after Date To.");
-  if ((query.dateFrom || query.dateTo) && !datesAvailable)
-    errors.push(
-      "Date filtering is unavailable because the catalogue has no reliable publication dates.",
-    );
   return errors;
 }
 
@@ -218,15 +177,6 @@ export function searchAudios(
         number === undefined ||
         (from !== undefined && number < from) ||
         (to !== undefined && number > to)
-      )
-        return false;
-    }
-    if (query.dateFrom || query.dateTo) {
-      const date = publicationDateKey(audio.publishedAt);
-      if (
-        !date ||
-        (query.dateFrom && date < query.dateFrom) ||
-        (query.dateTo && date > query.dateTo)
       )
         return false;
     }
