@@ -23,6 +23,9 @@ html {
 }
 
 body {
+  padding-bottom: calc(
+    var(--player-space, 0px) + env(safe-area-inset-bottom, 0px)
+  );
   min-width: 320px;
   margin: 0;
   background: var(--enpani-ivory);
@@ -1424,6 +1427,148 @@ summary:focus-visible {
   margin-top: clamp(3rem, 6vw, 5.5rem);
 }
 
+.collection-subtitle {
+  display: block;
+  margin-top: 0.7rem;
+  color: var(--enpani-muted);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1rem, 1.7vw, 1.3rem);
+  font-style: italic;
+  line-height: 1.6;
+}
+.journey-new-badge {
+  display: inline-block;
+  align-self: flex-start;
+  width: fit-content;
+  border-radius: 0.25rem;
+  background: var(--enpani-gold-soft);
+  color: var(--enpani-maroon);
+  padding: 0.2rem 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.new-journeys-section {
+  max-width: 90rem;
+  margin: 0 auto;
+  padding: 2.5rem clamp(1.25rem, 4vw, 3rem);
+}
+.journey-overview {
+  margin-top: 2.5rem;
+  max-width: 55rem;
+  border-block: 1px solid var(--enpani-border);
+  padding: 1.75rem 0;
+  scroll-margin-top: 2rem;
+}
+.journey-overview .section-heading {
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+}
+.journey-overview ol {
+  columns: 2;
+  gap: 2.5rem;
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+.journey-overview li {
+  break-inside: avoid;
+  padding: 0.5rem 0;
+  line-height: 1.6;
+}
+.journey-overview a,
+.journey-back-link {
+  color: var(--enpani-maroon);
+  text-underline-offset: 0.2em;
+}
+.journey-back-link {
+  display: inline-block;
+  margin-top: 1.5rem;
+  padding: 0.5rem 0;
+  font-size: 0.85rem;
+}
+.collection-part {
+  scroll-margin-top: 2rem;
+}
+.journey-playback {
+  margin-block: 1rem 1.5rem;
+}
+.journey-playback p,
+.journey-audio-status {
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--enpani-muted);
+}
+.journey-audio-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+.journey-single-play {
+  min-height: 2.75rem;
+  border: 1px solid var(--enpani-border);
+  border-radius: 0.4rem;
+  background: var(--enpani-paper);
+  color: var(--enpani-maroon);
+  padding: 0.5rem 0.8rem;
+  cursor: pointer;
+}
+.audio-play-button:disabled,
+.journey-single-play:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.taxonomy-audio-item:has([data-playing="true"]) {
+  background: #f4e8d2;
+  outline: 2px solid var(--enpani-gold);
+  outline-offset: -2px;
+}
+.global-player[hidden],
+.journey-video-host[hidden] {
+  display: none;
+}
+.global-player {
+  max-height: calc(100svh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.journey-video-host {
+  grid-column: 1 / -1;
+  width: min(100%, 30rem);
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
+  justify-self: center;
+}
+.journey-video-host iframe {
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+  border: 0;
+}
+.player-notice,
+.playback-summary {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.playback-summary ul {
+  max-height: 10rem;
+  overflow-y: auto;
+  padding-left: 1.25rem;
+}
+.playback-summary button {
+  border: 1px solid var(--enpani-border);
+  border-radius: 0.4rem;
+  background: var(--enpani-paper);
+  padding: 0.5rem 1rem;
+  color: var(--enpani-maroon);
+}
+@media (max-width: 640px) {
+  .journey-overview ol {
+    columns: 1;
+  }
+}
+
 .collection-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1842,6 +1987,9 @@ summary:focus-visible {
   display: flex;
   align-items: center;
 }
+.global-player .global-player-progress {
+  display: flex;
+}
 
 .global-player-controls {
   gap: 0.45rem;
@@ -2213,6 +2361,23 @@ summary:focus-visible {
 
   .footer-meta p {
     margin: 0 0 0.75rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .global-player .global-player-track,
+  .global-player .global-player-controls {
+    grid-column: 1 / -1;
+  }
+  .global-player .global-player-controls {
+    justify-content: center;
+  }
+  .global-player .global-player-track .global-player-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .global-player .global-player-controls button {
+    min-height: 2.75rem;
   }
 }
 

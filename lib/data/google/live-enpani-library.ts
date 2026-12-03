@@ -11,6 +11,7 @@ import {
 import { importPublicEnpaniMainTable } from "@/lib/data/mappers/google-sheet-values";
 import type { GoogleSheetValues } from "@/lib/data/mappers/google-sheet-values";
 import { toPublicAudio } from "@/lib/domain/audio";
+import { buildLiveCollections } from "@/lib/collections/live-collections";
 
 export const LIVE_LIBRARY_CACHE_TAG = "enpani-live-library";
 const LIVE_LIBRARY_REVALIDATE_SECONDS = 15 * 60;
@@ -57,38 +58,6 @@ function cell(
 ): string {
   const value = row[index];
   return value == null ? "" : String(value).trim();
-}
-
-function identifier(value: string): string {
-  let hash = 2166136261;
-
-  for (const character of value) {
-    hash ^= character.codePointAt(0) ?? 0;
-    hash = Math.imul(hash, 16777619);
-  }
-
-  return `collection_${(hash >>> 0).toString(36)}`;
-}
-
-function toPartSortOrder(name: string, fallback: number): number {
-  const sourceOrder = Number.parseInt(name, 10);
-  return Number.isFinite(sourceOrder) && sourceOrder > 0
-    ? sourceOrder
-    : fallback;
-}
-
-function membershipSortOrder(
-  audio: PublicAudio,
-  collectionName: string,
-  partName: string,
-): number {
-  const order = audio.collectionMemberships?.find(
-    (membership) =>
-      membership.collectionName === collectionName &&
-      membership.partName === partName,
-  )?.partOrder;
-  const parsed = order ? Number(order) : Number.NaN;
-  return Number.isFinite(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
 }
 
 export function parseLiveGroupHeadings(
@@ -147,62 +116,12 @@ export function parseLiveGroupHeadings(
     );
   }
 
-  const collectionParts = new Map<string, string[]>();
-  let currentCollectionName = "";
-  for (const row of rows) {
-    const collectionName = cell(row, collectionNameColumn);
-    const partName = cell(row, collectionPartColumn);
-
-    if (collectionName) currentCollectionName = collectionName;
-    if (!currentCollectionName || !partName) continue;
-
-    const parts = collectionParts.get(currentCollectionName) ?? [];
-    if (!parts.includes(partName)) parts.push(partName);
-    collectionParts.set(currentCollectionName, parts);
-  }
-
-  const collections: Collection[] = [...collectionParts].map(
-    ([name, partNames], collectionIndex) => {
-      const collectionId = identifier(name);
-      return {
-        id: collectionId,
-        name,
-        slug: `${
-          name
-            .normalize("NFKD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .toLocaleLowerCase("en")
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/^-+|-+$/g, "") || "collection"
-        }-${collectionId.slice("collection_".length)}`,
-        sortOrder: collectionIndex + 1,
-        parts: partNames.map((partName, partIndex) => {
-          const partId = `${collectionId}:${identifier(partName)}`;
-          const audioIds = audios
-            .filter((audio) =>
-              (audio.collectionMemberships ?? []).some(
-                (membership) =>
-                  membership.collectionName === name &&
-                  membership.partName === partName,
-              ),
-            )
-            .sort(
-              (left, right) =>
-                membershipSortOrder(left, name, partName) -
-                membershipSortOrder(right, name, partName),
-            )
-            .map((audio) => audio.id);
-
-          return {
-            id: partId,
-            collectionId,
-            name: partName,
-            sortOrder: toPartSortOrder(partName, partIndex + 1),
-            audioIds,
-          };
-        }),
-      };
-    },
+  const collections = buildLiveCollections(
+    rows.map((row) => ({
+      name: cell(row, collectionNameColumn),
+      part: cell(row, collectionPartColumn),
+    })),
+    audios,
   );
 
   const audioByNumber = new Map(
@@ -304,7 +223,7 @@ async function loadLiveLibraryContent(): Promise<EnpaniLibraryContent> {
 const getCachedLiveLibraryContent = unstable_cache(
   loadLiveLibraryContent,
   [
-    "enpani-public-live-library-v2-written-content",
+    "enpani-public-live-library-v3-journeys",
     publicEnpaniSheetConfiguration.spreadsheetId,
   ],
   {

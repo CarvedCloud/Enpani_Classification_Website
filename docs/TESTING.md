@@ -32,8 +32,8 @@ Current unit coverage checks:
 - an empty local collection repository until editorial mappings are supplied.
 - direct-source selection, YouTube-source selection, and safe duration formatting;
 - direct playback activation through the shared native player, and YouTube-only behaviour without an incorrect native playback control;
-- persistent-player pause, stop-to-start, and close controls;
-- final-source-row New Arrivals selection and reverse display ordering;
+- persistent mixed-media player pause/resume, queue-clearing Stop, close, seek, previous/next and summaries;
+- numeric descending New Arrivals selection independent of physical worksheet ordering;
 - privacy-enhanced YouTube embed URL conversion and a featured-audio journey from `View Enpani` to its embedded video;
 - accessible Categories-menu opening, exact source-backed category routes, and hover/focus subcategory disclosure.
 - public About navigation, the complete supplied section structure and responsive reading layout;
@@ -58,6 +58,16 @@ Playwright uses `127.0.0.1` locally; that development-only origin is listed in N
 - The public Sheet-refresh/privacy note is absent on tested pages. Data sync, importers, collection ordering, classifications, privacy and the audio provider were not changed.
 
 The email is a standard `mailto:enpanilibrary@gmail.com` link. Tests verify the correct destination; they do not launch a user's installed email application. OS email-handler setup and physical-device Safari rendering still require manual verification. Tablet checks use the existing Chromium touch emulation; no new real-device claim is made.
+
+## Curated Journeys and numeric New Arrivals — December 3, 2026
+
+Lint, type checks, production build and whitespace checks passed. The full unit/component run passed **101 tests across 25 files**, including the optional downloaded live-snapshot check (`ENPANI_SNAPSHOT_DIR=/private/tmp npm test`). Without the two external snapshot files, that one test is intentionally skipped. The full browser run passed **58 tests with four expected desktop/mobile applicability skips**. See [the consolidated journey report](CURATED_JOURNEYS.md) for implementation contracts and device/provider limits.
+
+New tests cover normalized names and ambiguity rejection; stable identities and legacy routes; separate subtitles and case-insensitive NEW markers; section/badge removal; worksheet block ordering and empty collections; explicit listening order; mixed-media queue transitions, fallback, failed-source/timeout skips, autoplay blocking, seeking, Stop/replacement and stale-event rejection. Adapter tests verify native and YouTube callback integration using doubles. A read-only live snapshot confirmed Family's six parts/18 mappings, Spiritual Growth's eight parts/72 mappings, three featured links, and invariant New Arrivals after simulated category/subcategory/reverse sorting. No Google Sheet was edited. Default browser tests use live content, so two older tests were adjusted for transcriptions the owner has since added.
+
+The journey browser test exercises legacy redirects, all part anchors, back links, audio/video controls, active-record highlighting and persistence across page navigation on desktop and phone. Media APIs are simulated for deterministic integration: no claim of actual remote audibility, real YouTube embedding permission or mobile background/lock-screen support is made. Existing tablet tests still use Chromium touch emulation. Desktop and phone screenshots were inspected in one batch; the phone bar was adjusted to give the title a full-width row above controls and confirmed once. The production build passed after that CSS adjustment. Existing framework development-stream cancellation warnings during navigation did not fail assertions; no production-build error occurred.
+
+To reproduce the optional live snapshot check, download the public Main Table and Group Headings Visualization feeds read-only to `enpani-journey-main.json` and `enpani-journey-headings.json` in a temporary directory, then set `ENPANI_SNAPSHOT_DIR` to that directory when running Vitest. Never commit downloaded sheet snapshots, change the live Sheet for tests, or assert private editorial fields in browser payloads.
 
 ## Historical search, reading and tablet verification — November 2, 2026
 

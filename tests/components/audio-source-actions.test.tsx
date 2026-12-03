@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AudioPlayerProvider } from "@/components/audio/audio-player-provider";
@@ -42,11 +48,15 @@ const dualSourceAudio: PublicAudio = {
 };
 
 afterEach(() => {
+  cleanup();
   vi.restoreAllMocks();
 });
 
 describe("AudioSourceActions", () => {
   it("plays the direct source through the shared Enpani player", () => {
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(
+      () => undefined,
+    );
     const load = vi
       .spyOn(HTMLMediaElement.prototype, "load")
       .mockImplementation(() => undefined);
@@ -92,7 +102,7 @@ describe("AudioSourceActions", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Play audio" }));
     const audioElement = document.querySelector("audio")!;
-    fireEvent.play(audioElement);
+    fireEvent.playing(audioElement);
     const player = screen.getByRole("complementary", {
       name: "Audio player",
     });
@@ -109,9 +119,8 @@ describe("AudioSourceActions", () => {
 
     fireEvent.click(within(player).getByRole("button", { name: "Stop audio" }));
     expect(pause).toHaveBeenCalledOnce();
-    expect(
-      within(player).getByRole("button", { name: "Play audio" }),
-    ).toBeVisible();
+    expect(within(player).getByRole("status")).toHaveTextContent("Stopped");
+    expect(document.querySelector("audio")).not.toHaveAttribute("src");
 
     fireEvent.click(
       within(player).getByRole("button", { name: "Close audio player" }),

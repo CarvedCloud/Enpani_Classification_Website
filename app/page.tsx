@@ -2,9 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { liveLibraryRepository } from "@/lib/data/live-library-repository";
+import { NewJourneys } from "@/components/collections/new-journeys";
 
 export default async function HomePage() {
-  const { featuredAudios } = await liveLibraryRepository.get();
+  const { featuredAudios, collections } = await liveLibraryRepository.get();
 
   return (
     <main id="main-content" className="home-shell">
@@ -80,6 +81,7 @@ export default async function HomePage() {
         </section>
       ) : null}
 
+      <NewJourneys collections={collections} />
       <section className="discovery-section" aria-labelledby="discovery-title">
         <div className="section-intro">
           <div>

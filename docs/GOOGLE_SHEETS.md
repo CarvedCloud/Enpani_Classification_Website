@@ -20,7 +20,7 @@ Question | Tags | Description | English Transcription | Tamil Transcription
 - explicit Collection Name and Collection Parts; and
 - Featured Audios: Enpani Numbers, titles, and YouTube links.
 
-Collection audios are included only where a Main Table row exactly names a supplied collection and collection part. The app does not infer a collection from taxonomy labels. Collection-part audio order follows `Collection Part Order` exactly when it is supplied.
+Collection audios use the same normalized collection/part keys on both tabs: presentation serials, trailing subtitles and the optional final `(new)` marker do not alter collection identity. Case and whitespace differences are normalized only for this matching. Ambiguous collection/part keys fail validation rather than mixing mappings. Group Headings physical block order controls collection order; Collection Part Order controls listening sequence. The app does not infer collections from taxonomy labels. See [Curated Journeys](CURATED_JOURNEYS.md) for naming, legacy URLs, NEW, playback and current single-membership-per-row limits.
 
 ## Refresh and reliability
 

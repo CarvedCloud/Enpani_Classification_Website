@@ -1,17 +1,17 @@
+"use client";
 import {
-  getYouTubeEmbedUrl,
   getYouTubeSources,
+  getYouTubeEmbedUrl,
 } from "@/lib/audio/source-utils";
 import type { PublicAudio } from "@/lib/domain/audio";
+import { useAudioPlayer } from "./audio-player-provider";
 
+/** Video uses the same persistent controller as audio, so starting another
+ * source always releases the old one and navigation cannot orphan an iframe. */
 export function YouTubeEmbeds({ audio }: { audio: PublicAudio }) {
-  const embeddedSources = getYouTubeSources(audio).flatMap((source) => {
-    const embedUrl = getYouTubeEmbedUrl(source);
-    return embedUrl ? [{ source, embedUrl }] : [];
-  });
-
-  if (!embeddedSources.length) return null;
-
+  const { playAudio } = useAudioPlayer();
+  const sources = getYouTubeSources(audio).filter((s) => getYouTubeEmbedUrl(s));
+  if (!sources.length) return null;
   return (
     <section
       className="audio-detail-section audio-video-section"
@@ -21,18 +21,18 @@ export function YouTubeEmbeds({ audio }: { audio: PublicAudio }) {
       <h2 id="watch-enpani" className="section-heading">
         Watch this Enpani
       </h2>
-      <div className="youtube-embed-grid">
-        {embeddedSources.map(({ source, embedUrl }) => (
-          <div key={source.id} className="youtube-embed-frame">
-            <iframe
-              src={embedUrl}
-              title={`${audio.title} video`}
-              loading="lazy"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-            />
-          </div>
+      <div className="audio-source-actions">
+        {sources.map((source, index) => (
+          <button
+            key={source.id}
+            className="audio-play-button"
+            type="button"
+            onClick={() =>
+              playAudio({ ...audio, sources: [source] }, undefined, true)
+            }
+          >
+            {sources.length > 1 ? `Play video ${index + 1}` : "Play video"}
+          </button>
         ))}
       </div>
     </section>

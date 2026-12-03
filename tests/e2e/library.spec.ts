@@ -40,11 +40,8 @@ test("the home page presents the approved devotional-library hero", async ({
   ).toBeVisible();
   await expect(page.locator(".audio-detail-artwork")).toHaveCount(0);
   await expect(
-    page.getByTitle("Include God In The Game video"),
-  ).toHaveAttribute(
-    "src",
-    "https://www.youtube-nocookie.com/embed/Ev8glKNEs5M",
-  );
+    page.getByRole("button", { name: "Play video", exact: true }),
+  ).toBeVisible();
 });
 
 test("a visitor can search and open a real catalogue audio", async ({
@@ -183,7 +180,7 @@ test("video detail uses one divider and a reduced record-title scale", async ({
   expect(titleSize).toBeLessThan(sharedCatalogueTitleSize);
 });
 
-test("New Arrivals shows the final 20 live catalogue rows", async ({
+test("New Arrivals shows 20 distinct numerically descending Enpanis", async ({
   page,
 }) => {
   await page.goto("/new-arrivals");
@@ -192,6 +189,12 @@ test("New Arrivals shows the final 20 live catalogue rows", async ({
     page.getByRole("heading", { name: "New arrivals", level: 1 }),
   ).toBeVisible();
   await expect(page.locator(".taxonomy-audio-item")).toHaveCount(20);
+  const numbers = (await page.locator(".audio-number").allTextContents()).map(
+    (text) => Number(text.match(/#(\d+)/)?.[1]),
+  );
+  expect(numbers.every(Number.isSafeInteger)).toBe(true);
+  expect(new Set(numbers).size).toBe(20);
+  expect(numbers).toEqual([...numbers].sort((a, b) => b - a));
 });
 
 test("collections come from the live editorial mapping", async ({ page }) => {

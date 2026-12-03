@@ -52,7 +52,11 @@ On phones, the hero deliberately switches from a cropped wallpaper to a two-part
 
 The live featured-audio strip follows the hero. It uses the three supplied Group Headings records, presents their Enpani numbers, and offers an internal `View Enpani` route. The supplied YouTube video is embedded in that record’s detail view rather than opening from the card.
 
-`New Arrivals` is a dedicated catalogue view linked from both desktop and mobile navigation. It presents the final 20 Sheet rows in reverse source order because no publication-date data has been supplied. YouTube-only detail views do not create an empty audio-control region; their featured video follows the record facts directly. The persistent direct-audio player remains available during client-side navigation and includes pause/play, stop, and close controls.
+`New Arrivals` retains its catalogue layout and now displays the highest 20 valid distinct EnPani numbers numerically descending, independent of row position. YouTube detail pages offer Play video through the same persistent controller as audio, preventing competing players. Pause/play, Stop and Close remain available; Stop clears the queue as required by the journey enhancement.
+
+## Curated Journeys enhancement
+
+Collection cards and pages show the main title, a smaller italic subtitle and a separate worksheet-controlled NEW badge without serials or literal marker text. The conditional homepage New Journeys to Explore section reuses the same cards in worksheet order. Individual pages retain all detailed parts and add a compact, numbered Journey Overview and back links. Part headings show the sequence label once. Journey/part play buttons show available/missing media counts; disabled controls explain absence through those counts. Per-record media availability, standalone Play EnPani and current-part highlighting supplement the existing Listen/reading links. The shared Now Playing bar shows queue/part context and an embedded video when selected, within the existing maroon/cream/gold design. Its measured height reserves document space and bounded overflow keeps controls reachable on phones.
 
 On desktop, the Categories navigation item is an ordered two-column discovery menu rather than a direct route: selecting it reveals Main Categories, and hovering or focusing a Main Category reveals its supplied Subcategories. A pointer bridge keeps the menu open while moving from the trigger to the scrollable menu; a `View all categories` link remains available inside the menu.
 

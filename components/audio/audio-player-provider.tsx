@@ -2,334 +2,339 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
-  useMemo,
+  useEffect,
+  useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
-
-import { formatDuration, getDirectAudioSource } from "@/lib/audio/source-utils";
 import type { PublicAudio } from "@/lib/domain/audio";
+import { formatDuration } from "@/lib/audio/source-utils";
+import { PlaybackSession, type QueueEntry } from "@/lib/audio/playback-session";
+import { audioTransport, youtubeTransport } from "@/lib/audio/media-transports";
 
-type PlayerStatus = "idle" | "loading" | "playing" | "paused" | "error";
-
-type AudioPlayerContextValue = {
+type ContextValue = {
   currentAudio: PublicAudio | null;
-  status: PlayerStatus;
-  playAudio: (audio: PublicAudio, queue?: readonly PublicAudio[]) => void;
+  currentPartName?: string;
+  status: string;
+  playAudio: (
+    audio: PublicAudio,
+    queue?: readonly PublicAudio[],
+    preferVideo?: boolean,
+  ) => void;
+  playJourney: (entries: readonly QueueEntry[], label: string) => void;
   pauseAudio: () => void;
   resumeAudio: () => void;
   togglePlayback: () => void;
   stopAudio: () => void;
   closeAudio: () => void;
   seek: (seconds: number) => void;
-  setVolume: (volume: number) => void;
-  setPlaybackRate: (playbackRate: number) => void;
+  setVolume: (value: number) => void;
+  setPlaybackRate: (rate: number) => void;
   playNext: () => void;
   playPrevious: () => void;
 };
-
-const AudioPlayerContext = createContext<AudioPlayerContextValue | null>(null);
-
-export function useAudioPlayer(): AudioPlayerContextValue {
-  const context = useContext(AudioPlayerContext);
-  if (!context)
+const AudioPlayerContext = createContext<ContextValue | null>(null);
+export function useAudioPlayer() {
+  const value = useContext(AudioPlayerContext);
+  if (!value)
     throw new Error("useAudioPlayer must be used inside AudioPlayerProvider.");
-  return context;
-}
-
-function skipToPlayableAudio(
-  queue: readonly PublicAudio[],
-  startIndex: number,
-  direction: 1 | -1,
-): PublicAudio | undefined {
-  for (
-    let index = startIndex + direction;
-    index >= 0 && index < queue.length;
-    index += direction
-  ) {
-    if (getDirectAudioSource(queue[index]!)) return queue[index];
-  }
-  return undefined;
+  return value;
 }
 
 export function AudioPlayerProvider({ children }: { children: ReactNode }) {
-  const audioElement = useRef<HTMLAudioElement>(null);
-  const [currentAudio, setCurrentAudio] = useState<PublicAudio | null>(null);
-  const [queue, setQueue] = useState<readonly PublicAudio[]>([]);
-  const [status, setStatus] = useState<PlayerStatus>("idle");
-  const [duration, setDuration] = useState(0);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [volume, setVolumeState] = useState(1);
-  const [playbackRate, setPlaybackRateState] = useState(1);
-  const [isExpanded, setIsExpanded] = useState(false);
-
-  const playAudio = useCallback(
-    (audio: PublicAudio, contextQueue: readonly PublicAudio[] = [audio]) => {
-      const source = getDirectAudioSource(audio);
-      const element = audioElement.current;
-
-      if (!source || !element) return;
-
-      setCurrentAudio(audio);
-      setQueue(contextQueue.length ? contextQueue : [audio]);
-      setCurrentTime(0);
-      setDuration(0);
-      setStatus("loading");
-      element.src = source.url;
-      element.load();
-      void element.play().catch(() => setStatus("error"));
-    },
-    [],
+  const audio = useRef<HTMLAudioElement>(null);
+  const videoHost = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLElement>(null);
+  const [session] = useState(
+    () =>
+      new PlaybackSession(() => {
+        throw new Error("Player is not mounted");
+      }),
   );
-
-  const pauseAudio = useCallback(() => {
-    audioElement.current?.pause();
-  }, []);
-
-  const resumeAudio = useCallback(() => {
-    if (!audioElement.current) return;
-    setStatus("loading");
-    void audioElement.current.play().catch(() => setStatus("error"));
-  }, []);
-
-  const togglePlayback = useCallback(() => {
-    if (status === "playing") pauseAudio();
-    else resumeAudio();
-  }, [pauseAudio, resumeAudio, status]);
-
-  const stopAudio = useCallback(() => {
-    const element = audioElement.current;
-    if (!element) return;
-
-    element.pause();
-    element.currentTime = 0;
-    setCurrentTime(0);
-    setStatus("idle");
-  }, []);
-
-  const closeAudio = useCallback(() => {
-    const element = audioElement.current;
-
-    if (element) {
-      element.pause();
-      element.removeAttribute("src");
-      element.load();
-    }
-
-    setCurrentAudio(null);
-    setQueue([]);
-    setStatus("idle");
-    setCurrentTime(0);
-    setDuration(0);
-    setIsExpanded(false);
-  }, []);
-
-  const seek = useCallback((seconds: number) => {
-    if (!audioElement.current || !Number.isFinite(seconds)) return;
-    audioElement.current.currentTime = seconds;
-    setCurrentTime(seconds);
-  }, []);
-
-  const setVolume = useCallback((nextVolume: number) => {
-    const safeVolume = Math.min(1, Math.max(0, nextVolume));
-    if (audioElement.current) audioElement.current.volume = safeVolume;
-    setVolumeState(safeVolume);
-  }, []);
-
-  const setPlaybackRate = useCallback((nextRate: number) => {
-    if (audioElement.current) audioElement.current.playbackRate = nextRate;
-    setPlaybackRateState(nextRate);
-  }, []);
-
-  const moveQueue = useCallback(
-    (direction: 1 | -1) => {
-      if (!currentAudio) return;
-      const currentIndex = queue.findIndex(
-        (audio) => audio.id === currentAudio.id,
+  useLayoutEffect(() => {
+    session.setTransportFactory((source, events) =>
+      source.kind === "direct-audio"
+        ? audioTransport(audio.current!, source, events)
+        : youtubeTransport(videoHost.current!, source, events),
+    );
+  }, [session]);
+  const state = useSyncExternalStore(
+    session.subscribe,
+    session.getSnapshot,
+    session.getSnapshot,
+  );
+  const current = state.queue[state.index];
+  const [volume, setVolume] = useState(1);
+  const [rate, setRate] = useState(1);
+  const [expanded, setExpanded] = useState(false);
+  const togglePlayback = () =>
+    state.status === "playing" || state.status === "loading"
+      ? session.pause()
+      : session.resume();
+  useEffect(() => () => session.dispose(), [session]);
+  useLayoutEffect(() => {
+    if (!bar.current) return;
+    const update = () =>
+      document.documentElement.style.setProperty(
+        "--player-space",
+        `${bar.current?.getBoundingClientRect().height ?? 0}px`,
       );
-      const nextAudio = skipToPlayableAudio(queue, currentIndex, direction);
-      if (nextAudio) playAudio(nextAudio, queue);
-    },
-    [currentAudio, playAudio, queue],
-  );
-
-  const playNext = useCallback(() => moveQueue(1), [moveQueue]);
-  const playPrevious = useCallback(() => moveQueue(-1), [moveQueue]);
-
-  const contextValue = useMemo<AudioPlayerContextValue>(
-    () => ({
-      currentAudio,
-      status,
-      playAudio,
-      pauseAudio,
-      resumeAudio,
-      togglePlayback,
-      stopAudio,
-      closeAudio,
-      seek,
-      setVolume,
-      setPlaybackRate,
-      playNext,
-      playPrevious,
-    }),
-    [
-      currentAudio,
-      pauseAudio,
-      playAudio,
-      playNext,
-      playPrevious,
-      resumeAudio,
-      seek,
-      setPlaybackRate,
-      setVolume,
-      status,
-      stopAudio,
-      togglePlayback,
-      closeAudio,
-    ],
-  );
-
+    update();
+    const observer =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    observer?.observe(bar.current);
+    return () => {
+      observer?.disconnect();
+      document.documentElement.style.removeProperty("--player-space");
+    };
+  }, [current?.audio.id, state.summary]);
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    if (!current) {
+      navigator.mediaSession.metadata = null;
+      navigator.mediaSession.playbackState = "none";
+      return;
+    }
+    if (typeof MediaMetadata !== "undefined")
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `EnPani ${current.audio.audioNumber ?? ""} · ${current.audio.title}`,
+        album: state.label,
+      });
+    navigator.mediaSession.playbackState =
+      state.status === "playing" ? "playing" : "paused";
+    const handlers: Partial<
+      Record<MediaSessionAction, MediaSessionActionHandler>
+    > = {
+      play: session.resume,
+      pause: session.pause,
+      stop: session.stop,
+      nexttrack: session.next,
+      previoustrack: session.previous,
+      seekto: (details) => session.seek(details.seekTime ?? 0),
+    };
+    Object.entries(handlers).forEach(([action, handler]) => {
+      try {
+        navigator.mediaSession.setActionHandler(
+          action as MediaSessionAction,
+          handler,
+        );
+      } catch {}
+    });
+    return () =>
+      Object.keys(handlers).forEach((action) => {
+        try {
+          navigator.mediaSession.setActionHandler(
+            action as MediaSessionAction,
+            null,
+          );
+        } catch {}
+      });
+  }, [current, session, state.status, state.label]);
   return (
-    <AudioPlayerContext.Provider value={contextValue}>
+    <AudioPlayerContext.Provider
+      value={{
+        currentAudio: current?.audio ?? null,
+        currentPartName: current?.partName,
+        status: state.status,
+        playAudio: (entry, queue = [entry], preferVideo = false) => {
+          const index = queue.findIndex((a) => a.id === entry.id);
+          session.start(
+            (index >= 0 ? queue : [entry]).map((audio) => ({ audio })),
+            "EnPani",
+            preferVideo,
+            Math.max(0, index),
+          );
+        },
+        playJourney: (entries, label) => session.start(entries, label),
+        pauseAudio: session.pause,
+        resumeAudio: session.resume,
+        togglePlayback,
+        stopAudio: session.stop,
+        closeAudio: session.close,
+        seek: session.seek,
+        setVolume: session.volume,
+        setPlaybackRate: session.rate,
+        playNext: session.next,
+        playPrevious: session.previous,
+      }}
+    >
       {children}
-      <audio
-        ref={audioElement}
-        aria-hidden="true"
-        onCanPlay={() =>
-          setStatus((previousStatus) =>
-            previousStatus === "loading" ? "paused" : previousStatus,
-          )
-        }
-        onDurationChange={(event) =>
-          setDuration(
-            Number.isFinite(event.currentTarget.duration)
-              ? event.currentTarget.duration
-              : 0,
-          )
-        }
-        onEnded={playNext}
-        onError={() => setStatus("error")}
-        onPause={() => setStatus("paused")}
-        onPlay={() => setStatus("playing")}
-        onTimeUpdate={(event) =>
-          setCurrentTime(event.currentTarget.currentTime)
-        }
-        onWaiting={() => setStatus("loading")}
-      />
-      {currentAudio ? (
-        <aside
-          className={`global-player ${isExpanded ? "is-expanded" : ""}`}
-          aria-label="Audio player"
-        >
-          <button
-            className="global-player-expand"
-            type="button"
-            onClick={() => setIsExpanded((expanded) => !expanded)}
-            aria-expanded={isExpanded}
-          >
-            {isExpanded ? "Minimize player" : "Expand player"}
-          </button>
-          <div className="global-player-track">
-            <p className="global-player-title">
-              {currentAudio.audioNumber
-                ? `Enpani #${currentAudio.audioNumber} · `
-                : ""}
-              {currentAudio.title}
-            </p>
-            {currentAudio.translatedTitle &&
-            currentAudio.translatedTitle !== currentAudio.title ? (
-              <p>{currentAudio.translatedTitle}</p>
-            ) : null}
-          </div>
-          <div className="global-player-controls">
+      <audio ref={audio} aria-hidden="true" />
+      <aside
+        ref={bar}
+        className={`global-player ${expanded ? "is-expanded" : ""} ${state.kind === "youtube" ? "has-video" : ""}`}
+        aria-label="Audio player"
+        hidden={!current && !state.summary}
+      >
+        <div
+          ref={videoHost}
+          className="journey-video-host"
+          hidden={state.kind !== "youtube"}
+        />
+        {current ? (
+          <>
             <button
+              className="global-player-expand"
               type="button"
-              onClick={playPrevious}
-              aria-label="Previous audio"
+              onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
             >
-              ‹
+              {expanded ? "Minimize player" : "Expand player"}
             </button>
-            <button
-              type="button"
-              className="global-player-main-control"
-              onClick={togglePlayback}
-              aria-label={status === "playing" ? "Pause audio" : "Play audio"}
-            >
-              {status === "playing" ? "Pause" : "Play"}
-            </button>
-            <button
-              type="button"
-              className="global-player-stop-control"
-              onClick={stopAudio}
-              aria-label="Stop audio"
-            >
-              Stop
-            </button>
-            <button type="button" onClick={playNext} aria-label="Next audio">
-              ›
-            </button>
-            <button
-              type="button"
-              className="global-player-close-control"
-              onClick={closeAudio}
-              aria-label="Close audio player"
-            >
-              ×
-            </button>
-          </div>
-          <div className="global-player-progress">
-            <span>{formatDuration(currentTime)}</span>
-            <input
-              aria-label="Audio progress"
-              type="range"
-              min="0"
-              max={duration || 0}
-              step="1"
-              value={Math.min(currentTime, duration || 0)}
-              disabled={!duration}
-              onChange={(event) => seek(Number(event.target.value))}
-            />
-            <span>{formatDuration(duration)}</span>
-          </div>
-          <div className="global-player-options">
-            <label>
-              Volume
-              <input
-                aria-label="Volume"
-                type="range"
-                min="0"
-                max="1"
-                step="0.05"
-                value={volume}
-                onChange={(event) => setVolume(Number(event.target.value))}
-              />
-            </label>
-            <label>
-              Speed
-              <select
-                aria-label="Playback speed"
-                value={playbackRate}
-                onChange={(event) =>
-                  setPlaybackRate(Number(event.target.value))
+            <div className="global-player-track">
+              <p className="global-player-title">
+                {current.audio.audioNumber
+                  ? `Enpani #${current.audio.audioNumber} · `
+                  : ""}
+                {current.audio.title}
+              </p>
+              {current.partName ? <p>{current.partName}</p> : null}
+              <p>
+                {state.index + 1} of {state.queue.length} · {state.label}
+              </p>
+            </div>
+            <div className="global-player-controls">
+              <button
+                type="button"
+                onClick={session.previous}
+                disabled={state.index === 0}
+                aria-label="Previous audio"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                className="global-player-main-control"
+                onClick={togglePlayback}
+                aria-label={
+                  state.status === "playing" ? "Pause audio" : "Play audio"
                 }
               >
-                {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
-                  <option key={rate} value={rate}>
-                    {rate}×
-                  </option>
-                ))}
-              </select>
-            </label>
-            {status === "loading" ? <span>Loading…</span> : null}
-            {status === "error" ? (
-              <span role="status">This audio source is unavailable.</span>
+                {state.status === "playing"
+                  ? "Pause"
+                  : state.status === "blocked"
+                    ? "Resume"
+                    : "Play"}
+              </button>
+              <button
+                type="button"
+                className="global-player-stop-control"
+                onClick={session.stop}
+                aria-label="Stop audio"
+              >
+                Stop
+              </button>
+              <button
+                type="button"
+                onClick={session.next}
+                aria-label="Next audio"
+              >
+                ›
+              </button>
+              <button
+                type="button"
+                className="global-player-close-control"
+                onClick={session.close}
+                aria-label="Close audio player"
+              >
+                ×
+              </button>
+            </div>
+            <div className="global-player-progress">
+              <span>{formatDuration(state.time)}</span>
+              <input
+                aria-label="Audio progress"
+                type="range"
+                min="0"
+                max={state.duration || 0}
+                step="1"
+                value={Math.min(state.time, state.duration || 0)}
+                disabled={!state.duration}
+                onChange={(e) => session.seek(Number(e.target.value))}
+              />
+              <span>{formatDuration(state.duration)}</span>
+            </div>
+            <div className="global-player-options">
+              <label>
+                Volume
+                <input
+                  aria-label="Volume"
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value={volume}
+                  onChange={(e) => {
+                    setVolume(Number(e.target.value));
+                    session.volume(Number(e.target.value));
+                  }}
+                />
+              </label>
+              <label>
+                Speed
+                <select
+                  aria-label="Playback speed"
+                  value={rate}
+                  onChange={(e) => {
+                    setRate(Number(e.target.value));
+                    session.rate(Number(e.target.value));
+                  }}
+                >
+                  {[0.75, 1, 1.25, 1.5, 2].map((value) => (
+                    <option key={value} value={value}>
+                      {value}×
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {state.status === "loading" ? (
+              <p className="player-notice" role="status">
+                Loading media…
+              </p>
             ) : null}
+            {state.status === "blocked" ? (
+              <p className="player-notice" role="status">
+                Your browser paused automatic playback. Select Resume to
+                continue.
+              </p>
+            ) : null}
+          </>
+        ) : null}
+        {state.summary ? (
+          <div className="playback-summary" role="status">
+            <p>
+              {state.summary.label}:{" "}
+              {state.summary.stopped ? "Stopped" : "Finished"}.{" "}
+              {state.summary.completed} completed,{" "}
+              {state.summary.skipped.length} skipped.
+            </p>
+            {state.summary.skipped.length ? (
+              <details>
+                <summary>Skipped EnPanis</summary>
+                <ul>
+                  {state.summary.skipped.map(({ audio, reason }, index) => (
+                    <li key={`${audio.id}:${index}`}>
+                      EnPani #{audio.audioNumber ?? "—"} · {audio.title} —{" "}
+                      {reason}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+            <button
+              type="button"
+              onClick={session.close}
+              aria-label="Close audio player"
+            >
+              Close
+            </button>
           </div>
-        </aside>
-      ) : null}
+        ) : null}
+      </aside>
     </AudioPlayerContext.Provider>
   );
 }

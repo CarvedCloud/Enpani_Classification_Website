@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 
 import { AudioList } from "@/components/taxonomy/audio-list";
-import { getNewArrivals, NEW_ARRIVALS_LIMIT } from "@/lib/catalogue/new-arrivals";
+import {
+  getNewArrivals,
+  NEW_ARRIVALS_LIMIT,
+} from "@/lib/catalogue/new-arrivals";
 import { liveLibraryRepository } from "@/lib/data/live-library-repository";
 
 export const metadata: Metadata = {
@@ -20,7 +23,7 @@ export default async function NewArrivalsPage() {
         <h1 className="catalogue-title">New arrivals</h1>
         <p className="catalogue-intro">
           The latest {NEW_ARRIVALS_LIMIT} Enpanis from the current live
-          catalogue, shown in newest source order.
+          catalogue, with the highest Enpani numbers first.
         </p>
       </header>
 

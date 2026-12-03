@@ -1,5 +1,21 @@
 import type { AudioSource, PublicAudio } from "@/lib/domain/audio";
 
+/** Keep long Sheet-authored reading text out of client-side playback queues. */
+export function toPlaybackAudio(audio: PublicAudio): PublicAudio {
+  return {
+    id: audio.id,
+    title: audio.title,
+    translatedTitle: audio.translatedTitle,
+    audioNumber: audio.audioNumber,
+    slug: audio.slug,
+    sources: audio.sources,
+    tags: [],
+    speaker: audio.speaker,
+    language: audio.language,
+    durationSeconds: audio.durationSeconds,
+  };
+}
+
 export function getDirectAudioSource(
   audio: Pick<PublicAudio, "sources">,
 ): AudioSource | undefined {
@@ -23,12 +39,13 @@ export function getYouTubeEmbedUrl(source: AudioSource): string | undefined {
       videoId = url.pathname.split("/").filter(Boolean)[0] ?? null;
     } else if (
       hostname === "youtube.com" ||
+      hostname === "youtube-nocookie.com" ||
       hostname === "m.youtube.com" ||
       hostname === "music.youtube.com"
     ) {
       videoId =
         url.searchParams.get("v") ??
-        (url.pathname.startsWith("/embed/")
+        (/^\/(embed|shorts|live)\//.test(url.pathname)
           ? (url.pathname.split("/")[2] ?? null)
           : null);
     }

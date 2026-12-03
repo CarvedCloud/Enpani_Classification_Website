@@ -33,9 +33,9 @@ type AudioSource = {
 };
 ```
 
-An audio may have zero sources while enrichment is pending, one direct source, one YouTube source, both, or a future provider. The player selects a `direct-audio` source only. Supported YouTube sources render in the Enpani record detail view as privacy-enhanced embeds; other future source kinds require an explicit UI handler before display.
+An audio may have zero sources while enrichment is pending, one direct source, one YouTube source, both, or a future provider. The shared player prefers `direct-audio` and falls back to supported YouTube embeds; other future source kinds require an explicit adapter before playback. Missing/unplayable records remain in collection displays and are skipped by continuous playback.
 
-The Phase 6 player owns one native audio element in the browser and receives the selected public record plus its direct-playable queue. Direct and YouTube URLs are never inferred from titles or taxonomy. Other future source kinds remain valid records but require an explicit UI handler before they are displayed as actions.
+The player owns one active native/YouTube transport and a queue of public playback projections with optional part names. Direct and YouTube URLs are never inferred from titles or taxonomy. Other future source kinds remain valid records but require an explicit adapter before use. Stop clears the queue/time; summaries retain completed/skipped counts and skipped-record titles/numbers.
 
 The live `Main Table` maps `Audio link` to `direct-audio` and `Video link` to `youtube`. Existing `Direct Audio URL`, `YouTube URL`, and `Video Link` header variants are also supported. Neither source is invented when a cell is blank.
 
@@ -58,6 +58,8 @@ The current CSV's first unnamed value is stored only as `sourceReference`. The i
 Collections are separately supplied editorial configuration, not fields inferred from the CSV or taxonomy. The live `Group Headings` tab supplies the Collection Name and ordered Collection Parts; the live Main Table supplies exact audio membership. Each generated `Collection` has an ID, name, slug, sort order, and ordered `CollectionPart[]`. Each part has a positive `sortOrder` and explicit source-backed `audioIds`.
 
 The older `content/collections.json` is retained only as a local fixture; it is not the live collection source.
+
+Live collections additionally expose optional `subtitle`, `isNew` and legacy `aliases`, derived from the existing name cell. Matching and stable URL keys normalize only collection/part presentation metadata. Displayed collection names omit serials/subtitles/NEW while retaining supplied main-title text; part sequence remains `sortOrder`. See `CURATED_JOURNEYS.md` for normalization rules and existing single-membership-per-row limits.
 
 Source classification/display values retain their spelling, case, and Unicode; the existing importer trims their surrounding whitespace. Written fields are an exception: every character of a nonblank Description, English Transcription and Tamil Transcription is preserved, including surrounding whitespace and line/paragraph breaks.
 

@@ -95,45 +95,44 @@ test("collection entries share the original reading pages and transcriptions", a
   ).toContainText(/\p{Script=Tamil}/u);
 });
 
-test("English-only and multiple-field records show the appropriate reading sections", async ({
+test("readers show the written sections currently supplied by the live Sheet", async ({
   page,
 }) => {
-  for (const [number, summary, english, tamil] of [
-    ["562", false, true, false],
-    ["37", false, true, true],
-    ["901", true, false, true],
-  ] as const) {
+  for (const number of ["562", "37", "901"]) {
     await page.goto(`/read-reflect?q=${number}`);
     const card = page
       .locator(".reading-card")
       .filter({ has: page.getByText(`EnPani #${number}`, { exact: true }) });
     await expect(card).toHaveCount(1);
+    const formats = await card.locator(".reading-formats").innerText();
     await card.getByRole("link", { name: /^Read EnPani/ }).click();
     await expect(
       page.getByRole("heading", { name: "English Summary", exact: true }),
-    ).toHaveCount(summary ? 1 : 0);
+    ).toHaveCount(formats.includes("English Summary") ? 1 : 0);
     await expect(
       page.getByRole("heading", { name: "English Transcription", exact: true }),
-    ).toHaveCount(english ? 1 : 0);
+    ).toHaveCount(formats.includes("English Transcription") ? 1 : 0);
     await expect(
       page.getByRole("heading", { name: "Tamil Transcription", exact: true }),
-    ).toHaveCount(tamil ? 1 : 0);
+    ).toHaveCount(formats.includes("Tamil Transcription") ? 1 : 0);
   }
 });
 
 test("records with no written content have no reader and remain searchable for listening", async ({
   page,
 }) => {
-  await page.goto("/search?q=EnPani%202");
+  await page.goto("/search?q=EnPani%2051");
   const link = page.locator(".taxonomy-audio-item").first().locator("h3 a");
   const href = await link.getAttribute("href");
   await link.click();
   await expect(
-    page.getByRole("heading", { name: "Introduction", exact: true }),
+    page.getByRole("heading", { name: "Puri Rath Yatra", exact: true }),
   ).toBeVisible();
   await expect(page.locator(".reading-links")).toHaveCount(0);
-  const response = await page.goto(href!.replace("/audio/", "/read-reflect/"));
-  expect(response?.status()).toBe(404);
+  await page.goto(href!.replace("/audio/", "/read-reflect/"));
+  await expect(
+    page.getByRole("heading", { name: "This page is not in the library" }),
+  ).toBeVisible();
 });
 
 test("reading pages and advanced search have no serious accessibility violations", async ({

@@ -9,7 +9,11 @@ export function CollectionCard({ collection }: { collection: Collection }) {
         ✦
       </span>
       <span className="collection-card-kicker">Curated journey</span>
+      {collection.isNew ? <span className="journey-new-badge">NEW</span> : null}
       <span className="collection-card-title">{collection.name}</span>
+      {collection.subtitle ? (
+        <span className="collection-subtitle">{collection.subtitle}</span>
+      ) : null}
       {collection.description ? (
         <span className="collection-card-description">
           {collection.description}

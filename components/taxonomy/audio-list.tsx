@@ -4,6 +4,8 @@ import Link from "next/link";
 import type { PublicAudio } from "@/lib/domain/audio";
 import { matchingSearchFields } from "@/lib/search/catalogue-search";
 import { ReadingLinks } from "@/components/reading/reading-links";
+import { JourneyAudioStatus } from "@/components/collections/journey-playback";
+import { toPlaybackAudio } from "@/lib/audio/source-utils";
 
 type AudioListProps = {
   audios: readonly PublicAudio[];
@@ -11,6 +13,7 @@ type AudioListProps = {
   showTaxonomy?: boolean;
   searchQuery?: string;
   showReadingLinks?: boolean;
+  journeyPartName?: string;
 };
 
 export function AudioList({
@@ -19,6 +22,7 @@ export function AudioList({
   showTaxonomy = false,
   searchQuery = "",
   showReadingLinks = false,
+  journeyPartName,
 }: AudioListProps) {
   return (
     <ol className="taxonomy-audio-list" start={firstItemNumber}>
@@ -43,11 +47,18 @@ export function AudioList({
                   .join(" · ")}
               </p>
             ) : null}
-            <p className="taxonomy-audio-status">
-              {audio.sources.length
-                ? "Listening source available"
-                : "A listening source will be added when approved."}
-            </p>
+            {journeyPartName ? (
+              <JourneyAudioStatus
+                audio={toPlaybackAudio(audio)}
+                partName={journeyPartName}
+              />
+            ) : (
+              <p className="taxonomy-audio-status">
+                {audio.sources.length
+                  ? "Listening source available"
+                  : "A listening source will be added when approved."}
+              </p>
+            )}
             {searchQuery ? (
               <p className="search-match">
                 Matched: {matchingSearchFields(audio, searchQuery).join(", ")}

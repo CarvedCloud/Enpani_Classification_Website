@@ -22,7 +22,7 @@ Phase 2 adds the shared `SiteHeader` and `SiteFooter` layout components. `SiteHe
 
 `/about` is a server-rendered public route. Its approved EnPani introduction is route-owned editorial copy, not data derived from the Google Sheet, and the shared header exposes it in both desktop and mobile navigation.
 
-Phase 6 adds a client-side `AudioPlayerProvider` at the root layout. It owns one native HTML audio element and a compact global player; it accepts only sources of kind `direct-audio`. Audio detail pages remain Server Components and render source actions only when the approved record supplies sources. A YouTube source is rendered in the Enpani detail view through a privacy-enhanced `youtube-nocookie.com` embed and never attempts to use the native player.
+The root client-side `AudioPlayerProvider` owns a single shared `PlaybackSession`, a native HTML audio transport and a controlled YouTube transport. It persists across navigation. Audio detail pages remain Server Components; supplied audio/video actions activate the shared controller, while video uses a privacy-enhanced embed rather than the native audio element. Queues contain only playback metadata, not long reading text.
 
 ## Data flow
 
@@ -41,7 +41,7 @@ The Main Table’s first currently blank-headed column is mapped at the reposito
 
 The primary-taxonomy service derives Main Category → Subcategory while preserving exact values. It applies only the explicit Group Headings order for values that match exactly, then retains any otherwise-unconfigured source values in first-seen order. Unclassified records remain in the underlying catalogue but are absent from the public category directory by design.
 
-`/new-arrivals` is a live server-rendered view of the final 20 Main Table rows, reversed so the last supplied row appears first. The live Sheet currently does not provide a publication-date field, so this source-order rule is explicit and no date or numeric ordering is invented.
+`/new-arrivals` selects the highest 20 distinct valid positive integer EnPani numbers in numeric descending order, independent of Main Table row order. Invalid/blank numbers are excluded and the source is not mutated. This replaces the former last-20-rows rule at the owner's request.
 
 ## Search
 
@@ -61,7 +61,7 @@ Written content is rendered as escaped React text with `white-space: pre-wrap`, 
 
 ## Collections
 
-Collections are derived from the explicit Group Headings Collection Name/Parts configuration and exact Main Table Collection Name/Part memberships. They are not generated from Main Category, Subcategory, Main Group, or Sub Group.
+Collections are derived from the explicit Group Headings Collection Name/Parts configuration and normalized Main Table Collection Name/Part memberships. Presentation-only serials, trailing subtitle and NEW metadata are parsed separately. Case/whitespace-normalized keys provide stable collection identity/URLs and existing links redirect. Ambiguous keys fail validation. They are not generated from Main Category, Subcategory, Main Group, or Sub Group.
 
 Collection configuration is validated for unique IDs/slugs, matching part ownership, and explicit positive part ordering. Collection parts refer to source-backed application audio IDs only; resolution maintains the editorially supplied part and audio order. `/collections` and `/collections/[collectionSlug]` render the live editorial journeys.
 
@@ -69,7 +69,7 @@ Collection configuration is validated for unique IDs/slugs, matching part owners
 
 Phase 6 adds `/audio/[audioSlug]`, a server-rendered record view reached from catalogue, search, and collection lists. It displays the Enpani number and title, plus only public source-backed metadata and available reading links. Full descriptions/transcriptions belong on Read & Reflect pages. It does not use generic or invented artwork. Its embedded-video section deliberately relies on the record-facts bottom divider rather than adding a duplicate divider of its own.
 
-`AudioSourceActions` selects sources by `kind`: `direct-audio` activates the native Enpani player. Approved YouTube sources render in a responsive embed on the record detail page; both source kinds can coexist on one record. The root-layout player persists through client-side page navigation and supports pause/resume, stop-to-start, close, seek, volume, rate, and queue navigation across direct-playable items. It does not download, proxy, or store media, and it does not expose Sheets or editorial data.
+`AudioSourceActions` selects direct audio; Play video activates a controlled YouTube embed. Both use the root `PlaybackSession`, which owns one native or YouTube transport and a mixed-media queue. Journey/part queues follow explicit part/listening order and support completion transitions, audio-first fallback, skip/error deadlines, autoplay-blocked recovery, progress/seek, previous/next and summaries. Pause retains the session; Stop clears the queue/reset time; Close dismisses it. The root-layout bar persists through navigation and reserves its measured document space. It does not download, proxy, or store media. See [Curated Journeys](CURATED_JOURNEYS.md) for contracts, provider limits and verification scope.
 
 The shared server layout supplies the live ordered taxonomy to the client-side header. Its desktop Categories trigger opens a two-column menu: Main Categories on the left, and the selected category's exact source-backed Subcategories on the right. Hover applies only to mouse pointers. Separate expansion buttons allow tapping without navigating; category links still navigate directly. Escape, outside taps and focus leaving the menu dismiss it. Scrolling uses bounded native overflow with touch panning and scroll containment, without intercepted touchmove events.
 

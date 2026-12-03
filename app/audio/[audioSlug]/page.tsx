@@ -8,7 +8,7 @@ import { YouTubeEmbeds } from "@/components/audio/youtube-embeds";
 import { ReadingLinks } from "@/components/reading/reading-links";
 import { catalogueRepository } from "@/lib/data/catalogue-repository";
 import type { PublicAudio } from "@/lib/domain/audio";
-import { formatDuration } from "@/lib/audio/source-utils";
+import { formatDuration, toPlaybackAudio } from "@/lib/audio/source-utils";
 import { taxonomyValueSlug } from "@/lib/taxonomy/primary-taxonomy";
 
 type AudioPageProps = {
@@ -141,7 +141,7 @@ export default async function AudioPage({ params }: AudioPageProps) {
           </dl>
 
           {audio.sources.length ? (
-            <AudioSourceActions audio={audio} />
+            <AudioSourceActions audio={toPlaybackAudio(audio)} />
           ) : (
             <p className="audio-source-pending">
               A listening source will be added when approved.
@@ -151,7 +151,7 @@ export default async function AudioPage({ params }: AudioPageProps) {
         </div>
       </article>
 
-      <YouTubeEmbeds audio={audio} />
+      <YouTubeEmbeds audio={toPlaybackAudio(audio)} />
 
       {relatedAudios.length ? (
         <section
