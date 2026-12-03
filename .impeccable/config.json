@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "app/globals.css"
+        ],
+        "createdAt": "2026-12-03T05:23:10.467Z",
+        "reason": "User requested preservation of the existing design; this search-validation border is unchanged from f971c83 and is outside the journey enhancement scope."
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "app/globals.css"
+        ],
+        "createdAt": "2026-12-03T05:23:10.496Z",
+        "reason": "User requested preservation of the existing design; this existing discovery-card border is unchanged from f971c83."
+      },
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "files": [
+          "app/globals.css"
+        ],
+        "createdAt": "2026-12-03T05:23:10.547Z",
+        "reason": "User requested preservation of the existing typography; both Arial declarations in this stylesheet predate the journey enhancements (f971c83)."
+      }
+    ]
+  }
+}
