@@ -128,10 +128,10 @@ test("keyboard visitors can enter the chosen subcategory panel and dismiss it", 
   });
   await expand.focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#category-subcategories > a")).toBeFocused();
+  await expect(page.locator("#submenu-categories > a")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(
-    page.locator("#category-subcategories .category-menu-list a").first(),
+    page.locator("#submenu-categories .category-menu-list a").first(),
   ).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
@@ -223,8 +223,11 @@ test("mobile navigation opens and reaches search", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page
-    .getByRole("link", { name: "Categories", exact: true })
-    .last()
+    .getByRole("dialog")
+    .getByRole("button", { name: /Categories/ })
+    .click();
+  await page
+    .getByRole("link", { name: "View all categories", exact: true })
     .click();
 
   await expect(page).toHaveURL("/categories");

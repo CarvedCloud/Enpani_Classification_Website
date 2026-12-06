@@ -21,6 +21,33 @@ const audio: PublicAudio = {
 };
 
 describe("public live Enpani library mapping", () => {
+  it("recognises the real two-row Featured Audios headers in lossless exports", () => {
+    const parsed = parseLiveGroupHeadings(
+      [
+        [
+          "Subcategories - Named ranges",
+          "Category config",
+          "Collection Name",
+          "Collection Parts",
+          "Featured Audios",
+          "Featured Audios",
+          "Featured Audios",
+        ],
+        [
+          "Main Category",
+          "Bhagawan",
+          "Family",
+          "Marriage",
+          "Enpani Numbers",
+          "Enpani Title",
+          "Video link",
+        ],
+        ["Bhagawan", "Bhakti", "", "", "130", "", "https://youtu.be/example"],
+      ],
+      [audio],
+    );
+    expect(parsed.featuredAudios[0]?.audio.audioNumber).toBe("130");
+  });
   it("parses Google Visualization values without changing formatted Unicode text", () => {
     const response = parsePublicGoogleSheetResponse(
       '/*O_o*/ google.visualization.Query.setResponse({"status":"ok","table":{"cols":[{"label":"Title"}],"rows":[{"c":[{"v":"x","f":"தமிழ்"}]}]}});',
@@ -38,9 +65,9 @@ describe("public live Enpani library mapping", () => {
           "Featured category",
           "Collection Name",
           "Collection Parts --->",
-          "Featured Audios Enpani Numbers",
-          "Featured Audios Enpani Title",
-          "Featured Audios Video link",
+          "Featured Audios\nEnpani Numbers",
+          "Featured Audios\nEnpani Title",
+          "Featured Audios\nVideo link",
         ],
         [
           "",

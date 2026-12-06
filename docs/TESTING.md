@@ -1,5 +1,9 @@
 # Testing
 
+## 6 December 2026 sync and navigation update
+
+110 unit/component tests passed; the live all-part HTTP reconciliation passed separately (5 journeys, 37 parts, 268 memberships). The production-build Chromium suite passed 60 tests with six intentional skips, and the opt-in three-cache-interval observation passed separately with eight concurrent status reads per interval. WebKit launch failed on this Mac; Firefox's installed binary was protocol-incompatible, so neither is claimed as tested. See [the consolidated report](SYNC_AND_NAVIGATION_2026-12-06.md) for source-change simulations, exact findings, accepted infrastructure limits, commands and real-tablet checks. Historical results below describe earlier stages, not the current run.
+
 Quality gates are:
 
 ```bash

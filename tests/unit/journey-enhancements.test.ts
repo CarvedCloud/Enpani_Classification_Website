@@ -7,6 +7,7 @@ import {
   legacyCollectionSlug,
 } from "@/lib/collections/collection-names";
 import type { PublicAudio } from "@/lib/domain/audio";
+import { collectionDiagnostics } from "@/lib/collections/collection-diagnostics";
 
 const base = "The Art of a Beautiful Family";
 const audio: PublicAudio = {
@@ -21,6 +22,51 @@ const audio: PublicAudio = {
   ],
 };
 describe("journey presentation and matching", () => {
+  it("does not repeat an Enpani number when duplicate source rows map to the same part", () => {
+    const duplicate = { ...audio, id: "duplicate-row" };
+    expect(
+      buildLiveCollections(
+        [{ name: base, part: "Marriage" }],
+        [audio, duplicate],
+      )[0]?.parts[0]?.audioIds,
+    ).toHaveLength(1);
+  });
+  it("reports duplicate orders and unmatched mappings without hiding media-less audios", () => {
+    const members = [
+      audio,
+      { ...audio, id: "two", audioNumber: "131" },
+      {
+        ...audio,
+        id: "orphan",
+        audioNumber: "132",
+        collectionMemberships: [{ collectionName: base, partName: "Unknown" }],
+      },
+    ];
+    const collections = buildLiveCollections(
+      [{ name: base, part: "Marriage" }],
+      members,
+    );
+    expect(collections[0]?.parts[0]?.audioIds).toEqual(["one", "two"]);
+    expect(collectionDiagnostics(collections, members)).toMatchObject({
+      unmatched: [{ audioNumber: "132" }],
+      duplicateOrders: [{ audioNumbers: ["130", "131"] }],
+    });
+  });
+  it("compares mixed listening orders as integer tuples, not decimals", () => {
+    const orders = ["8_11", "8.2", "8_10", "8.1", "8.9"];
+    const members = orders.map((partOrder, i) => ({
+      ...audio,
+      id: String(i),
+      audioNumber: String(i + 1),
+      collectionMemberships: [
+        { collectionName: base, partName: "Marriage", partOrder },
+      ],
+    }));
+    expect(
+      buildLiveCollections([{ name: base, part: "Marriage" }], members)[0]
+        ?.parts[0]?.audioIds,
+    ).toEqual(["3", "1", "4", "2", "0"]);
+  });
   it.each([
     base,
     `1. ${base}`,
@@ -69,6 +115,7 @@ describe("journey presentation and matching", () => {
       {
         ...audio,
         id: "later",
+        audioNumber: "131",
         collectionMemberships: [
           { collectionName: "family", partName: "First", partOrder: "1.2" },
         ],
@@ -76,6 +123,7 @@ describe("journey presentation and matching", () => {
       {
         ...audio,
         id: "earlier",
+        audioNumber: "130",
         collectionMemberships: [
           { collectionName: "Family", partName: "1. First", partOrder: "1.1" },
         ],

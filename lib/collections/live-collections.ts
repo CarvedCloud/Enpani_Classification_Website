@@ -1,5 +1,6 @@
 import type { PublicAudio } from "@/lib/domain/audio";
 import type { Collection } from "@/lib/domain/collection";
+import { compareListeningOrder } from "./listening-order";
 import {
   collectionMatchingKey,
   collectionPresentation,
@@ -67,12 +68,8 @@ export function buildLiveCollections(
         const ids = new Set<string>();
         const sorted = entries
           .sort((a, b) => {
-            const order = (value?: string) =>
-              value?.trim() && Number.isFinite(Number(value))
-                ? Number(value)
-                : Number.MAX_SAFE_INTEGER;
             return (
-              order(a.m.partOrder) - order(b.m.partOrder) ||
+              compareListeningOrder(a.m.partOrder, b.m.partOrder) ||
               (a.audio.audioNumber ?? "").localeCompare(
                 b.audio.audioNumber ?? "",
                 undefined,
@@ -82,8 +79,11 @@ export function buildLiveCollections(
             );
           })
           .filter(({ audio }) => {
-            if (ids.has(audio.id)) return false;
-            ids.add(audio.id);
+            const identity = audio.audioNumber?.trim()
+              ? `number:${audio.audioNumber.trim()}`
+              : `id:${audio.id}`;
+            if (ids.has(identity)) return false;
+            ids.add(identity);
             return true;
           });
         return {

@@ -1,20 +1,27 @@
 import "server-only";
 
 import { unstable_cache } from "next/cache";
+import { cache } from "react";
+import { createHash } from "node:crypto";
+import { parseLibraryWorkbook } from "./library-workbook";
+import {
+  createSnapshotLoader,
+  newestSnapshot,
+  packSnapshot,
+  unpackSnapshot,
+} from "./library-snapshot";
 
 import type { Collection } from "@/lib/domain/collection";
 import type { PublicAudio } from "@/lib/domain/audio";
-import {
-  fetchPublicGoogleSheetValues,
-  publicEnpaniSheetConfiguration,
-} from "@/lib/data/google/public-enpani-sheet";
+import { publicEnpaniSheetConfiguration } from "@/lib/data/google/public-enpani-sheet";
 import { importPublicEnpaniMainTable } from "@/lib/data/mappers/google-sheet-values";
 import type { GoogleSheetValues } from "@/lib/data/mappers/google-sheet-values";
 import { toPublicAudio } from "@/lib/domain/audio";
 import { buildLiveCollections } from "@/lib/collections/live-collections";
+import { collectionDiagnostics } from "@/lib/collections/collection-diagnostics";
 
 export const LIVE_LIBRARY_CACHE_TAG = "enpani-live-library";
-const LIVE_LIBRARY_REVALIDATE_SECONDS = 15 * 60;
+export const LIVE_LIBRARY_REVALIDATE_SECONDS = 60;
 
 export type TaxonomyOrdering = {
   mainCategories: string[];
@@ -28,6 +35,8 @@ export type FeaturedAudio = {
 };
 
 export type EnpaniLibraryContent = {
+  syncedAt: string;
+  revision: string;
   audios: PublicAudio[];
   collections: Collection[];
   featuredAudios: FeaturedAudio[];
@@ -49,7 +58,9 @@ function columnIndexContaining(
   headers: readonly string[],
   text: string,
 ): number {
-  return headers.findIndex((header) => header.includes(text));
+  const key = (value: string) =>
+    value.replace(/\s+/g, " ").trim().toLowerCase();
+  return headers.findIndex((header) => key(header).includes(key(text)));
 }
 
 function cell(
@@ -65,28 +76,33 @@ export function parseLiveGroupHeadings(
   audios: readonly PublicAudio[],
 ) {
   const [headers = [], ...rows] = values;
+  // Visualization used to merge the first two header rows automatically. The
+  // lossless export preserves both, including the three "Featured Audios" cells.
+  const lookupHeaders = headers.map(
+    (header, index) => `${String(header ?? "")} ${cell(rows[0] ?? [], index)}`,
+  );
   const mainCategoryColumn = columnIndexContaining(
-    headers.map(String),
+    lookupHeaders,
     "Subcategories - Named ranges",
   );
   const collectionNameColumn = columnIndexContaining(
-    headers.map(String),
+    lookupHeaders,
     "Collection Name",
   );
   const collectionPartColumn = columnIndexContaining(
-    headers.map(String),
+    lookupHeaders,
     "Collection Parts",
   );
   const featuredNumberColumn = columnIndexContaining(
-    headers.map(String),
+    lookupHeaders,
     "Featured Audios Enpani Numbers",
   );
   const featuredTitleColumn = columnIndexContaining(
-    headers.map(String),
+    lookupHeaders,
     "Featured Audios Enpani Title",
   );
   const featuredVideoColumn = columnIndexContaining(
-    headers.map(String),
+    lookupHeaders,
     "Featured Audios Video link",
   );
 
@@ -190,13 +206,10 @@ function addFeaturedYouTubeSources(
   });
 }
 
-async function loadLiveLibraryContent(): Promise<EnpaniLibraryContent> {
-  const [mainTableValues, groupHeadingsValues] = await Promise.all([
-    fetchPublicGoogleSheetValues(publicEnpaniSheetConfiguration.mainTableName),
-    fetchPublicGoogleSheetValues(
-      publicEnpaniSheetConfiguration.groupHeadingsName,
-    ),
-  ]);
+export function processLibraryValues(
+  mainTableValues: GoogleSheetValues,
+  groupHeadingsValues: GoogleSheetValues,
+) {
   const baseAudios =
     importPublicEnpaniMainTable(mainTableValues).map(toPublicAudio);
   const parsedHeadings = parseLiveGroupHeadings(
@@ -220,10 +233,83 @@ async function loadLiveLibraryContent(): Promise<EnpaniLibraryContent> {
   };
 }
 
+const loadLiveLibraryContent = createSnapshotLoader(async () => {
+  try {
+    const url = new URL(
+      `https://docs.google.com/spreadsheets/d/${publicEnpaniSheetConfiguration.spreadsheetId}/export`,
+    );
+    url.searchParams.set("format", "xlsx");
+    // Bypass upstream export caches as well as Next's individual fetch cache.
+    url.searchParams.set("snapshot", String(Date.now()));
+    const response = await fetch(url, {
+      cache: "no-store",
+      headers: { "cache-control": "no-cache" },
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!response.ok)
+      throw new Error(`Workbook retrieval failed (${response.status}).`);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length > 20 * 1024 * 1024)
+      throw new Error("Workbook exceeds the import size limit.");
+    const values = parseLibraryWorkbook(bytes);
+    const content = processLibraryValues(
+      values.mainTable,
+      values.groupHeadings,
+    );
+    if (
+      !content.audios.length ||
+      !content.collections.length ||
+      !content.taxonomyOrdering.mainCategories.length
+    )
+      throw new Error(
+        "Incomplete library snapshot; retaining the previous successful cache entry.",
+      );
+    const revision = createHash("sha256")
+      .update(JSON.stringify(content))
+      .digest("hex")
+      .slice(0, 20);
+    const diagnostics = collectionDiagnostics(
+      content.collections,
+      content.audios,
+    );
+    if (
+      diagnostics.unmatched.length ||
+      diagnostics.duplicateOrders.length ||
+      diagnostics.duplicateNumbers.length
+    )
+      console.warn(
+        "[enpani-sync] collection mapping diagnostics",
+        JSON.stringify(diagnostics),
+      );
+    const snapshot = {
+      ...content,
+      revision,
+      syncedAt: new Date().toISOString(),
+    };
+    const packed = packSnapshot(snapshot);
+    console.info("[enpani-sync] success", {
+      revision,
+      syncedAt: snapshot.syncedAt,
+      audios: content.audios.length,
+      collections: content.collections.length,
+      cacheBytes: packed.length,
+    });
+    return packed;
+  } catch (error) {
+    // Throwing preserves Next's last successful persistent cache entry. Never
+    // return a static CSV, empty catalogue, or a partially refreshed worksheet.
+    console.error(
+      "[enpani-sync] refresh failed; keeping last successful snapshot",
+      error instanceof Error ? error.message : "Unknown failure",
+    );
+    throw error;
+  }
+});
+
 const getCachedLiveLibraryContent = unstable_cache(
   loadLiveLibraryContent,
   [
-    "enpani-public-live-library-v3-journeys",
+    "enpani-public-library-v4-atomic-workbook",
     publicEnpaniSheetConfiguration.spreadsheetId,
   ],
   {
@@ -232,6 +318,17 @@ const getCachedLiveLibraryContent = unstable_cache(
   },
 );
 
-export function getLiveEnpaniLibraryContent(): Promise<EnpaniLibraryContent> {
-  return getCachedLiveLibraryContent();
-}
+let latest: EnpaniLibraryContent | undefined;
+let latestPacked: string | undefined;
+// A render (layout, metadata, page) resolves precisely one immutable snapshot.
+export const getLiveEnpaniLibraryContent = cache(
+  async (): Promise<EnpaniLibraryContent> => {
+    const packed = await getCachedLiveLibraryContent();
+    if (packed !== latestPacked) {
+      const candidate = unpackSnapshot<EnpaniLibraryContent>(packed);
+      latest = newestSnapshot(latest, candidate);
+      if (latest === candidate) latestPacked = packed;
+    }
+    return latest!;
+  },
+);

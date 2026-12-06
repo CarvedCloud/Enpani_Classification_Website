@@ -24,7 +24,9 @@ Collection audios use the same normalized collection/part keys on both tabs: pre
 
 ## Refresh and reliability
 
-The server validates and caches the complete public library for 15 minutes under the `enpani-live-library` tag. Changes are picked up without a deployment or manual import. Revalidation is triggered by requests, not a scheduled job: after the 15-minute cache expires, the next request can receive the previous snapshot while the fresh snapshot loads in the background. A subsequent request receives the refreshed data. With no visitors, no refresh runs; with an upstream failure, refresh can be delayed. Reload an already-open page to retrieve current content.
+The server retrieves one lossless XLSX export containing both worksheets, validates all public data/indexes, and gzip/base64 caches only the public projection for 60 seconds under `enpani-live-library`. The private workbook is never cached or sent to visitors. The first request after expiry can return the previous successful snapshot while regeneration runs. Under active traffic edits normally appear in 1–2 minutes, plus export/processing time; no traffic means no refresh, and upstream failures extend the delay. Visible browser sessions check `/api/library-status` every minute and refresh server content/menus/timestamp without remounting the shared player. Footer Last synced is the actual successful retrieval/processing time in IST, not page/deployment time.
+
+Concurrent refreshes are coalesced per worker, request memoization shares one snapshot across layout/metadata/page reads, and workers reject older cached timestamps after accepting newer ones. Failed background imports retain the previous successful persistent cache entry and timestamp; no empty or local CSV fallback is published. This is not distributed compare-and-swap: separate Vercel instances can still race, and the export supplies no ordered source revision. The owner explicitly chose to retain current infrastructure and document this limitation. See [consolidated report](SYNC_AND_NAVIGATION_2026-12-06.md).
 
 To trigger revalidation before the normal interval, set `REVALIDATION_SECRET` in Vercel and call:
 
@@ -39,11 +41,11 @@ The endpoint marks the cache stale (`revalidateTag` with the `max` profile) and 
 
 The live Main Table inspected on November 2, 2026 already contains `Description`, `English Transcription`, and `Tamil Transcription`. No Sheet structure change is required for reading:
 
-| Exact header | Website field | Reading section |
-| --- | --- | --- |
-| Description | description | English Summary |
+| Exact header          | Website field        | Reading section       |
+| --------------------- | -------------------- | --------------------- |
+| Description           | description          | English Summary       |
 | English Transcription | englishTranscription | English Transcription |
-| Tamil Transcription | tamilTranscription | Tamil Transcription |
+| Tamil Transcription   | tamilTranscription   | Tamil Transcription   |
 
 Each nonblank source value is retained verbatim, including paragraph breaks and Tamil Unicode. Empty or whitespace-only cells are absent. The app never copies transcriptions into Description, migrates cell contents, generates text, or writes to the Sheet. Move any legacy full English transcriptions out of Description yourself when convenient; until then, their exact Description text appears under English Summary.
 

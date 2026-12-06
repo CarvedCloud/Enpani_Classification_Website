@@ -4,12 +4,12 @@ The target host is Vercel. The application deploys code, validated catalogue met
 
 ## Current live-data mode
 
-The supplied public Google Sheet is the active catalogue source. The server reads `Main Table` and `Group Headings` directly and caches the validated public projection for 15 minutes. The local CSV is no longer served in production. The current public Sheet link is sufficient; no Google credential is required or stored in Vercel.
+The public Google Sheet remains authoritative. Both tabs are imported from one workbook export, validated and cached as compressed public data for 60 seconds. Local CSV is not served in production. No new environment variables, Google credentials or Sheet changes are required. See [sync report](SYNC_AND_NAVIGATION_2026-12-06.md) for the accepted cross-instance limitation.
 
 ## Production checklist
 
 1. Add the production domain in Vercel and set `NEXT_PUBLIC_SITE_URL` to its root HTTPS origin, for example `https://your-approved-domain.example`. Do not include a path or trailing preview URL.
-2. Optionally add `REVALIDATION_SECRET` from `.env.example` to the Production environment. It enables immediate protected refreshes; ordinary Sheet edits appear automatically within 15 minutes.
+2. Optionally add `REVALIDATION_SECRET` from `.env.example` to Production. It enables protected invalidation; edits normally appear in 1–2 minutes under active traffic, plus export time. Upstream failures delay this; the first stale request need not return new data.
 3. Keep the supplied Main Table and Group Headings tabs publicly readable and preserve their current field structure. Do not put confidential material in either tab.
 4. Add a unique immutable `Record ID` to every titled Main Table row before a future identity migration. `EnPani #` remains public display data but is not identity because the current Sheet has a duplicate `288`.
 5. Configure any future approved remote image host before rendering remote artwork. Direct audio and YouTube URLs remain external references and are not uploaded to Vercel.
@@ -18,7 +18,7 @@ The supplied public Google Sheet is the active catalogue source. The server read
 
 ## Caching and limits
 
-The live catalogue is server-cached for 15 minutes and can be invalidated on demand. The browser receives only page-specific public records, not raw Sheet rows or editorial fields. A single generated sitemap remains well below the standard 50,000 URL limit at the planned 5,000+ audio scale.
+The catalogue is server-cached for 60 seconds and can be invalidated on demand. Compression keeps the current cache entry around 655 KB; an oversize entry is rejected before replacing good data. Browsers receive page-specific records and navigation metadata, never raw rows/editorial fields. A status check per active visible browser per minute detects updates; this is not a cron job. Audio remains external. Monitor Vercel function/transfer usage as traffic grows: arbitrary traffic cannot be guaranteed to fit free-tier quotas. The sitemap remains below 50,000 URLs at the planned 5,000+ record scale.
 
 ## Security headers
 

@@ -60,6 +60,7 @@ input {
 }
 
 .site-header {
+  position: relative;
   border-bottom: 1px solid var(--enpani-border);
   background: rgb(255 253 248 / 94%);
 }
@@ -151,6 +152,150 @@ input {
 
 .category-menu {
   position: relative;
+}
+
+/* All library menus share native, bounded scrolling and the existing palette. */
+.library-menu {
+  position: static;
+}
+.library-menu::after {
+  display: none;
+}
+.category-mega-menu.library-mega-menu {
+  top: 100%;
+  right: clamp(1.25rem, 4vw, 3rem);
+  left: auto;
+}
+.library-mega-menu.single-panel {
+  width: min(30rem, calc(100vw - 2.5rem));
+  grid-template-columns: minmax(0, 1fr);
+}
+.library-mega-menu.single-panel .category-menu-main {
+  border-right: 0;
+}
+.library-mega-menu .category-menu-list a {
+  overflow-wrap: anywhere;
+  gap: 0.5rem;
+}
+.library-mega-menu .journey-new-badge {
+  flex-shrink: 0;
+}
+.drawer-overlay {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+  background: rgb(35 20 15 / 35%);
+}
+.navigation-drawer {
+  display: flex;
+  flex-direction: column;
+  width: min(85vw, 30rem);
+  height: 100dvh;
+  background: var(--enpani-paper);
+  box-shadow: 8px 0 35px rgb(35 20 15 / 15%);
+  animation: drawer-enter 180ms ease-out;
+}
+.drawer-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: max(0.65rem, env(safe-area-inset-top)) 0.8rem 0.65rem;
+  border-bottom: 1px solid var(--enpani-border);
+}
+.drawer-heading-row h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--enpani-maroon);
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+.drawer-control {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  color: var(--enpani-maroon);
+  font: inherit;
+  cursor: pointer;
+}
+.drawer-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.5rem 1rem max(1rem, env(safe-area-inset-bottom));
+}
+.drawer-item,
+.drawer-view-all {
+  display: flex;
+  width: 100%;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.75rem 0.4rem;
+  border: 0;
+  border-bottom: 1px solid var(--enpani-border);
+  background: transparent;
+  color: var(--enpani-ink);
+  font: inherit;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.drawer-item > span:first-child {
+  min-width: 0;
+}
+.drawer-view-all {
+  color: var(--enpani-maroon);
+  font-weight: 700;
+}
+.drawer-item:hover,
+.drawer-item:focus-visible {
+  background: rgb(129 93 24 / 8%);
+}
+.drawer-control:focus-visible,
+.drawer-item:focus-visible,
+.drawer-view-all:focus-visible {
+  outline: 2px solid var(--enpani-gold);
+  outline-offset: -2px;
+}
+.drawer-item .journey-new-badge {
+  margin-left: 0.5rem;
+}
+.collection-part {
+  scroll-margin-top: 7rem;
+}
+.last-synced {
+  font-size: 0.78rem;
+}
+@keyframes drawer-enter {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigation-drawer {
+    animation: none;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .site-header .desktop-nav {
+    display: none;
+  }
+  .site-header .menu-button {
+    display: grid;
+  }
 }
 
 .nav-link,

@@ -6,7 +6,8 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { liveLibraryRepository } from "@/lib/data/live-library-repository";
 import { siteMetadata } from "@/lib/site-config";
-import { buildPrimaryTaxonomy } from "@/lib/taxonomy/primary-taxonomy";
+import { buildLibraryNavigation } from "@/lib/navigation/library-navigation";
+import { LibraryRefresh } from "@/components/layout/library-refresh";
 
 import "./globals.css";
 
@@ -19,10 +20,7 @@ export default async function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   const library = await liveLibraryRepository.get();
-  const categories = buildPrimaryTaxonomy(
-    library.audios,
-    library.taxonomyOrdering,
-  );
+  const navigation = buildLibraryNavigation(library);
 
   return (
     <html lang="en" data-scroll-behavior="smooth">
@@ -31,9 +29,13 @@ export default async function RootLayout({
           <a className="skip-link" href="#main-content">
             Skip to main content
           </a>
-          <SiteHeader categories={categories} />
+          <LibraryRefresh
+            revision={library.revision}
+            syncedAt={library.syncedAt}
+          />
+          <SiteHeader items={navigation} />
           {children}
-          <SiteFooter />
+          <SiteFooter syncedAt={library.syncedAt} />
         </AudioPlayerProvider>
       </body>
     </html>

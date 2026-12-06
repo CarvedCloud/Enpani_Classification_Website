@@ -35,7 +35,7 @@ The mapper does not contain spreadsheet column letters, and no component knows S
 
 ## Live Sheet repository
 
-`getLiveEnpaniLibraryContent` reads the supplied public `Main Table` and `Group Headings` tabs together, validates the source-backed public projection, and caches it for 15 minutes. It returns audios, exact editorial collections, featured audio links, and ordering metadata as one consistent snapshot.
+`getLiveEnpaniLibraryContent` imports both tabs from one lossless XLSX export, validates the public projection and caches its compressed form for 60 seconds. It returns audios, editorial collections, featured links, ordering, a content hash and successful-sync timestamp. The real two-row Featured Audios headers and legacy single-row fixtures are supported. React request memoization shares the snapshot across layout, metadata and page reads. See [sync report](SYNC_AND_NAVIGATION_2026-12-06.md) for failure handling and the accepted distributed-cache limitation.
 
 The Main Table’s first currently blank-headed column is mapped at the repository boundary as `EnPani #`; it is public and displayed wherever supplied. The current Sheet has a duplicate number (`288`) and a blank number row, so it is not used as internal identity. A future immutable Record ID will replace the row-based migration identity without changing the UI contract.
 
@@ -57,7 +57,7 @@ The shared `SiteFooter` in the root layout displays the owner's exact independen
 
 `lib/reading/written-content.ts` defines eligibility and the three independent source sections. `/read-reflect` filters the complete sheet catalogue for any nonblank written field, then searches/filters and paginates 16 unique records. Cards use original source text with a CSS-clipped preview, with no generated summaries. `/read-reflect/[audioSlug]` shares the listening record's slug and renders available sections only, with anchor navigation and a Listen to Original EnPani link. Missing/ineligible records return 404.
 
-Written content is rendered as escaped React text with `white-space: pre-wrap`, never HTML or Markdown execution. Listening pages expose section links instead of full descriptions; collection entries expose Listen and the available reading links without changing their membership or sequence. The same 15-minute server snapshot supplies search, reading, listening and collections. The live cache key has a schema version so deployment of new field mappings does not reuse older cached record shapes. No CMS, separate content copy or Sheet writes are introduced.
+Written content is rendered as escaped React text with `white-space: pre-wrap`, never HTML or Markdown execution. Listening pages expose section links instead of full descriptions; collection entries expose Listen and the available reading links without changing their membership or sequence. The same 60-second server snapshot supplies search, reading, listening and collections. The live cache key has a schema version so deployment of new field mappings does not reuse older cached record shapes. No CMS, separate content copy or Sheet writes are introduced.
 
 ## Collections
 
@@ -71,9 +71,9 @@ Phase 6 adds `/audio/[audioSlug]`, a server-rendered record view reached from ca
 
 `AudioSourceActions` selects direct audio; Play video activates a controlled YouTube embed. Both use the root `PlaybackSession`, which owns one native or YouTube transport and a mixed-media queue. Journey/part queues follow explicit part/listening order and support completion transitions, audio-first fallback, skip/error deadlines, autoplay-blocked recovery, progress/seek, previous/next and summaries. Pause retains the session; Stop clears the queue/reset time; Close dismisses it. The root-layout bar persists through navigation and reserves its measured document space. It does not download, proxy, or store media. See [Curated Journeys](CURATED_JOURNEYS.md) for contracts, provider limits and verification scope.
 
-The shared server layout supplies the live ordered taxonomy to the client-side header. Its desktop Categories trigger opens a two-column menu: Main Categories on the left, and the selected category's exact source-backed Subcategories on the right. Hover applies only to mouse pointers. Separate expansion buttons allow tapping without navigating; category links still navigate directly. Escape, outside taps and focus leaving the menu dismiss it. Scrolling uses bounded native overflow with touch panning and scroll containment, without intercepted touchmove events.
+The server builds navigation from the same public snapshot. Desktop Categories, Collections and Read & Reflect have adjacent child panels; New Arrivals lists 20 numeric-descending records. Links navigate directly, while separate buttons expand children. Mouse hover, clicks, keyboard arrows/Tab, Escape and outside dismissal are supported. Native bounded overflow handles wheel/touch scrolling without intercepted touchmove events.
 
-At widths up to 1100px, navigation retains its Categories route link and adds a compact native-disclosure category browser. Its nested disclosures expose every subcategory with tap and keyboard controls. Both navigation sizes link to Read & Reflect.
+At widths up to 1100px, or on coarse/no-hover devices, a left sliding drawer replaces the old two-column expansion. Category/subcategory and journey/part levels stay inside the drawer, with View All, pinned back/close controls, focus containment/restoration and inert background content including the player. Native drawer scrolling is independent; body scrolling is locked only while open. Existing part anchors have scroll margins. The player remains outside the navigation subtree.
 
 ## Catalogue scale and caching
 
@@ -81,7 +81,7 @@ At 5,000+ records, the server will cache one validated catalogue snapshot and se
 
 ## Live Google Sheets
 
-The present integration reads the public Sheet’s Visualization feed server-side—therefore it has no service account and no credential to expose. It fetches Main Table and Group Headings in parallel, caches the validated library with Next `unstable_cache` for 15 minutes, and labels it with `enpani-live-library` for protected on-demand invalidation.
+The integration reads one public workbook export server-side, with no service account or browser credential. `fflate` and `fast-xml-parser` read the selected worksheets; Node gzip compresses validated public data for Next `unstable_cache`, tagged `enpani-live-library` for protected invalidation. The old Visualization adapter remains for legacy tests, not production retrieval.
 
 `POST /api/revalidate` accepts only `Authorization: Bearer <REVALIDATION_SECRET>`. It invalidates the live-library tag plus library routes after a confirmed edit; it returns no catalogue, source data, or credential data.
 

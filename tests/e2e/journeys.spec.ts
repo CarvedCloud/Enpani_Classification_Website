@@ -29,7 +29,7 @@ test("journeys retain mappings, overview links and legacy URLs", async ({
   await expect(page).toHaveURL(/#journey-overview$/);
   await page.goto("/collections");
   await page.getByRole("link", { name: /The Art of Spiritual Growth/ }).click();
-  await expect(page.locator(".collection-part")).toHaveCount(8);
+  await expect(page.locator(".collection-part")).toHaveCount(10);
   await expect(
     page.locator(".collection-header .collection-subtitle"),
   ).toHaveText("The Journey Within – From Shravanam to Kainkaryam");
@@ -120,6 +120,27 @@ test("journey controller persists across navigation and embeds video without com
   const player = page.getByRole("complementary", { name: "Audio player" });
   await expect(player).toBeVisible();
   await expect(page.locator("[data-playing=true]")).toHaveCount(1);
+  const menuButton = page.getByRole("button", { name: "Open navigation" });
+  if (await menuButton.isVisible()) {
+    await menuButton.click();
+    await expect(page.locator(".global-player")).toHaveAttribute("inert", "");
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /Collections/ })
+      .click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".global-player")).not.toHaveAttribute(
+      "inert",
+      "",
+    );
+  } else {
+    await page.getByRole("button", { name: /^Collections/ }).hover();
+    await expect(page.getByLabel("Browse collections")).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+  await expect(
+    player.getByRole("button", { name: "Pause audio" }),
+  ).toBeVisible();
   await page.locator("#journey-overview a").last().click();
   await expect(
     player.getByRole("button", { name: "Pause audio" }),

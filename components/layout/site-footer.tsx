@@ -1,4 +1,4 @@
-export function SiteFooter() {
+export function SiteFooter({ syncedAt }: { syncedAt?: string }) {
   return (
     <footer className="site-footer">
       <div className="footer-inner">
@@ -8,6 +8,19 @@ export function SiteFooter() {
         <div className="footer-divider" />
         <div className="footer-meta">
           <p>ENPANI · Digital Spiritual Library</p>
+          {syncedAt ? (
+            <p className="last-synced">
+              Last synced:{" "}
+              <time dateTime={syncedAt}>
+                {new Intl.DateTimeFormat("en-IN", {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                  timeZone: "Asia/Kolkata",
+                }).format(new Date(syncedAt))}{" "}
+                IST
+              </time>
+            </p>
+          ) : null}
         </div>
         <div className="footer-notices">
           <p>

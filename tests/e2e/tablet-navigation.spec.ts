@@ -6,8 +6,11 @@ async function openCategoryBrowser(page: Page) {
   const mobile = await mobileButton.isVisible();
   if (mobile) {
     await mobileButton.tap();
-    await page.locator(".mobile-category-browser > summary").tap();
-    return { mobile, list: page.locator(".mobile-category-list") };
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /Categories/ })
+      .tap();
+    return { mobile, list: page.locator(".drawer-scroll") };
   }
   await page.getByRole("button", { name: /^Categories/ }).tap();
   await expect(page.getByLabel("Browse categories")).toBeVisible();
@@ -61,17 +64,16 @@ test("tablet category lists scroll, remain open and allow selection at the end",
   const { mobile, list } = await openCategoryBrowser(page);
   await scrollMenu(page, list, browserName);
   const menu = mobile
-    ? page.locator(".mobile-category-browser")
+    ? page.getByRole("dialog")
     : page.getByLabel("Browse categories");
   await expect(menu).toBeVisible();
   if (mobile) {
-    const category = list.locator(".mobile-category-item").last();
-    const summary = category.locator("summary");
-    const name = await summary.innerText();
-    await summary.scrollIntoViewIfNeeded();
-    await summary.tap();
-    await category
-      .getByRole("link", { name: `All ${name}`, exact: true })
+    const category = list.getByRole("button").last();
+    const name = (await category.innerText()).replace(/\s*›\s*$/, "");
+    await category.scrollIntoViewIfNeeded();
+    await category.tap();
+    await list
+      .getByRole("link", { name: `View All ${name}`, exact: true })
       .tap();
     await expect(
       page.getByRole("heading", { name, level: 1, exact: true }),
@@ -94,12 +96,11 @@ test("tablet visitors can expand and select a subcategory without hover", async 
   const { mobile, list } = await openCategoryBrowser(page);
   let subcategory: Locator;
   if (mobile) {
-    const category = list
-      .locator(".mobile-category-item")
-      .filter({ has: page.getByText("The Bigger Picture", { exact: true }) });
-    await category.locator("summary").scrollIntoViewIfNeeded();
-    await category.locator("summary").tap();
-    subcategory = category.getByRole("link").last();
+    const category = list.getByRole("button", { name: /The Bigger Picture/ });
+    await category.scrollIntoViewIfNeeded();
+    await category.tap();
+    await scrollMenu(page, list, browserName);
+    subcategory = list.getByRole("link").last();
     await subcategory.scrollIntoViewIfNeeded();
   } else {
     const expand = page.getByRole("button", {
