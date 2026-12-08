@@ -8,6 +8,8 @@ import { liveLibraryRepository } from "@/lib/data/live-library-repository";
 import { siteMetadata } from "@/lib/site-config";
 import { buildLibraryNavigation } from "@/lib/navigation/library-navigation";
 import { LibraryRefresh } from "@/components/layout/library-refresh";
+import { previewSession } from "@/lib/preview/access";
+import { PreviewToolbar } from "@/components/preview/preview-access";
 
 import "./globals.css";
 
@@ -19,7 +21,10 @@ export const dynamic = "force-dynamic";
 export default async function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
-  const library = await liveLibraryRepository.get();
+  const [library, preview] = await Promise.all([
+    liveLibraryRepository.get(),
+    previewSession(),
+  ]);
   const navigation = buildLibraryNavigation(library);
 
   return (
@@ -34,6 +39,9 @@ export default async function RootLayout({
             syncedAt={library.syncedAt}
           />
           <SiteHeader items={navigation} />
+          {preview && (
+            <PreviewToolbar key={preview.id} expiresAt={preview.expiresAt} />
+          )}
           {children}
           <SiteFooter syncedAt={library.syncedAt} />
         </AudioPlayerProvider>

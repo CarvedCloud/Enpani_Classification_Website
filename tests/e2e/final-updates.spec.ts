@@ -10,13 +10,14 @@ async function checkFooter(page: import("@playwright/test").Page) {
   await expect(
     footer.getByRole("link", { name: "enpanilibrary@gmail.com", exact: true }),
   ).toHaveAttribute("href", "mailto:enpanilibrary@gmail.com");
-  const mainEnd = await page
-    .locator("main")
-    .evaluate((el) => el.getBoundingClientRect().bottom);
-  const footerStart = await footer.evaluate(
-    (el) => el.getBoundingClientRect().top,
+  // Measure both in the same render frame: a mobile route scroll can occur
+  // between separate browser evaluations.
+  const gap = await footer.evaluate(
+    (el) =>
+      el.getBoundingClientRect().top -
+      document.querySelector("main")!.getBoundingClientRect().bottom,
   );
-  expect(footerStart).toBeGreaterThanOrEqual(mainEnd);
+  expect(gap).toBeGreaterThanOrEqual(0);
 }
 
 test("shared footer is present across library, reading, collection, audio and About pages", async ({
@@ -28,6 +29,7 @@ test("shared footer is present across library, reading, collection, audio and Ab
     "/search",
     "/read-reflect",
     "/collections",
+    "/watch-discover",
     "/about",
   ]) {
     await page.goto(url);
@@ -80,7 +82,9 @@ test("About and footer retain readable layouts on phone, tablet and desktop", as
     await expect(
       page.getByRole("heading", { name: "About EnPani", level: 1 }),
     ).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    await expect(
+      page.locator(".about-prose").getByRole("heading", { level: 2 }),
+    ).toHaveText([
       "EnPani — A Treasure of Timeless Wisdom",
       "Our Little Kainkaryam",
       "Explore, Reflect and Practise",

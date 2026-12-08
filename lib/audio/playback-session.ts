@@ -86,6 +86,19 @@ export class PlaybackSession {
   private sourceIndex = 0;
   private volumeValue = 1;
   private rateValue = 1;
+  private externalVideos = 0;
+  externalVideoActive = () => this.externalVideos > 0;
+  suspendForExternalVideo = () => {
+    this.externalVideos++;
+    if (this.transport) this.pause();
+    let released = false;
+    return () => {
+      if (!released) {
+        released = true;
+        this.externalVideos--;
+      }
+    };
+  };
   constructor(
     private factory: TransportFactory,
     private timeoutMs = 30000,
@@ -127,6 +140,7 @@ export class PlaybackSession {
     preferVideo = false,
     initialIndex = 0,
   ) {
+    if (this.externalVideos) return;
     this.release();
     this.completed.clear();
     this.skipped.clear();
@@ -185,6 +199,10 @@ export class PlaybackSession {
     this.armTimeout();
     const events: TransportEvents = {
       playing: guarded(() => {
+        if (this.externalVideos) {
+          this.transport?.pause();
+          return;
+        }
         this.clearTimer();
         this.update({ status: "playing" });
       }),
@@ -193,6 +211,7 @@ export class PlaybackSession {
         this.update({ status: "paused" });
       }),
       loading: guarded(() => {
+        if (this.externalVideos) return;
         if (this.snapshot.status !== "blocked") {
           this.update({ status: "loading" });
           this.armTimeout();
@@ -203,11 +222,14 @@ export class PlaybackSession {
         this.update({ status: "blocked" });
       }),
       ended: guarded(() => {
+        if (this.externalVideos) return;
         this.completed.add(this.snapshot.index);
         this.skipped.delete(this.snapshot.index);
         this.select(this.snapshot.index + 1);
       }),
-      error: guarded(() => this.fail()),
+      error: guarded(() => {
+        if (!this.externalVideos) this.fail();
+      }),
       progress: (time, duration) => {
         if (token === this.generation)
           this.update({
@@ -242,9 +264,11 @@ export class PlaybackSession {
     this.select(index + 1);
   }
   next = () => {
+    if (this.externalVideos) return;
     if (this.snapshot.queue.length) this.skip("Skipped by listener");
   };
   previous = () => {
+    if (this.externalVideos) return;
     const { index, queue } = this.snapshot;
     for (let i = index - 1; i >= 0; i--) {
       if (supportedSources(queue[i]!.audio).length) {
@@ -259,7 +283,7 @@ export class PlaybackSession {
     this.transport?.pause();
   };
   resume = () => {
-    if (!this.transport) return;
+    if (this.externalVideos || !this.transport) return;
     this.update({ status: "loading" });
     this.armTimeout();
     this.transport.play();

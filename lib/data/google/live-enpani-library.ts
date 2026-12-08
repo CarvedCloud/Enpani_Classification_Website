@@ -19,6 +19,8 @@ import type { GoogleSheetValues } from "@/lib/data/mappers/google-sheet-values";
 import { toPublicAudio } from "@/lib/domain/audio";
 import { buildLiveCollections } from "@/lib/collections/live-collections";
 import { collectionDiagnostics } from "@/lib/collections/collection-diagnostics";
+import { readSheetVideos, type SheetVideo } from "@/lib/videos/sheet-videos";
+import { publicLibraryProjection } from "./publication";
 
 export const LIVE_LIBRARY_CACHE_TAG = "enpani-live-library";
 export const LIVE_LIBRARY_REVALIDATE_SECONDS = 60;
@@ -41,7 +43,9 @@ export type EnpaniLibraryContent = {
   collections: Collection[];
   featuredAudios: FeaturedAudio[];
   taxonomyOrdering: TaxonomyOrdering;
+  videos?: SheetVideo[];
 };
+type EditorialLibraryContent = EnpaniLibraryContent & { videos: SheetVideo[] };
 
 function uniqueNonEmpty(values: readonly string[]): string[] {
   const seen = new Set<string>();
@@ -224,6 +228,7 @@ export function processLibraryValues(
 
   return {
     audios,
+    videos: readSheetVideos(groupHeadingsValues),
     collections: parsedHeadings.collections,
     taxonomyOrdering: parsedHeadings.taxonomyOrdering,
     featuredAudios: parsedHeadings.featuredAudios.map((featured) => ({
@@ -309,7 +314,7 @@ const loadLiveLibraryContent = createSnapshotLoader(async () => {
 const getCachedLiveLibraryContent = unstable_cache(
   loadLiveLibraryContent,
   [
-    "enpani-public-library-v4-atomic-workbook",
+    "enpani-server-library-v5-publication",
     publicEnpaniSheetConfiguration.spreadsheetId,
   ],
   {
@@ -318,17 +323,44 @@ const getCachedLiveLibraryContent = unstable_cache(
   },
 );
 
-let latest: EnpaniLibraryContent | undefined;
+let latest: EditorialLibraryContent | undefined;
+const publicProjections = new WeakMap<
+  EditorialLibraryContent,
+  EnpaniLibraryContent
+>();
 let latestPacked: string | undefined;
 // A render (layout, metadata, page) resolves precisely one immutable snapshot.
-export const getLiveEnpaniLibraryContent = cache(
-  async (): Promise<EnpaniLibraryContent> => {
-    const packed = await getCachedLiveLibraryContent();
+export const getEditorialLibrarySnapshot = cache(
+  async (): Promise<EditorialLibraryContent> => {
+    let packed: string;
+    try {
+      packed = await getCachedLiveLibraryContent();
+    } catch (error) {
+      // A blocking refresh can still miss the framework cache. Don't publish
+      // the fallback as a new refresh or reset its successful timestamp.
+      if (latest) return latest;
+      throw error;
+    }
     if (packed !== latestPacked) {
-      const candidate = unpackSnapshot<EnpaniLibraryContent>(packed);
+      const candidate = unpackSnapshot<EditorialLibraryContent>(packed);
       latest = newestSnapshot(latest, candidate);
-      if (latest === candidate) latestPacked = packed;
+      if (latest === candidate) {
+        latestPacked = packed;
+        publicProjections.set(candidate, {
+          revision: candidate.revision,
+          syncedAt: candidate.syncedAt,
+          taxonomyOrdering: candidate.taxonomyOrdering,
+          ...publicLibraryProjection(candidate),
+        });
+      }
     }
     return latest!;
+  },
+);
+
+export const getLiveEnpaniLibraryContent = cache(
+  async (): Promise<EnpaniLibraryContent> => {
+    const snapshot = await getEditorialLibrarySnapshot();
+    return publicProjections.get(snapshot)!;
   },
 );

@@ -3,9 +3,14 @@ import Link from "next/link";
 
 import { liveLibraryRepository } from "@/lib/data/live-library-repository";
 import { NewJourneys } from "@/components/collections/new-journeys";
+import { FeaturedVideos } from "@/components/videos/video-gallery";
 
 export default async function HomePage() {
-  const { featuredAudios, collections } = await liveLibraryRepository.get();
+  const {
+    featuredAudios,
+    collections,
+    videos = [],
+  } = await liveLibraryRepository.get();
 
   return (
     <main id="main-content" className="home-shell">
@@ -40,6 +45,8 @@ export default async function HomePage() {
           </Link>
         </div>
       </section>
+
+      <FeaturedVideos videos={videos} home />
 
       {featuredAudios.length ? (
         <section

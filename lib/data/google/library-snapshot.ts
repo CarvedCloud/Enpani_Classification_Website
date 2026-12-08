@@ -1,11 +1,11 @@
 import "server-only";
 import { gzipSync, gunzipSync } from "node:zlib";
 
-/** Cache the public projection, compressed, not the complete/private workbook. */
+/** Compress the server-only editorial snapshot, never the complete workbook. */
 export function packSnapshot<T>(value: T): string {
   const packed = gzipSync(JSON.stringify(value)).toString("base64");
   if (packed.length > 1_900_000)
-    throw new Error("Public library snapshot exceeds the safe cache size.");
+    throw new Error("Library snapshot exceeds the safe cache size.");
   return packed;
 }
 export function unpackSnapshot<T>(value: string): T {

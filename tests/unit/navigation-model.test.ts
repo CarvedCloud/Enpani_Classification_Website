@@ -48,11 +48,12 @@ it("builds ordered journeys, anchored parts, readable articles, and numeric arri
     "Collections",
     "Read & Reflect",
     "New Arrivals",
+    "Watch & Discover",
     "About",
   ]);
   expect(menu[2]?.children?.[0]).toMatchObject({
     label: "Journey",
-    isNew: true,
+    badge: "NEW",
     children: [{ href: "/collections/journey#part-c:p" }],
   });
   expect(menu[3]?.children?.[0]?.children?.[0]?.href).toBe("/read-reflect/a");

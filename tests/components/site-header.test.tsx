@@ -49,13 +49,11 @@ const items: NavigationItem[] = [
   { id: "about", label: "About", href: "/about" },
 ];
 beforeAll(() => {
-  window.matchMedia = vi
-    .fn()
-    .mockReturnValue({
-      matches: false,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    });
+  window.matchMedia = vi.fn().mockReturnValue({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  });
 });
 describe("responsive library navigation", () => {
   it("retains branding and makes category submenus accessible by click and keyboard", () => {
@@ -114,7 +112,7 @@ describe("responsive library navigation", () => {
       "href",
       "/collections/journey#part-p",
     );
-    expect(screen.getByText("NEW")).toBeInTheDocument();
+    expect(screen.getAllByText("NEW")).toHaveLength(2);
     fireEvent.pointerDown(document.body);
     expect(
       screen.queryByLabelText("Browse collections"),

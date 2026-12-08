@@ -2,12 +2,15 @@ import type { EnpaniLibraryContent } from "@/lib/data/google/live-enpani-library
 import { buildPrimaryTaxonomy } from "@/lib/taxonomy/primary-taxonomy";
 import { getNewArrivals } from "@/lib/catalogue/new-arrivals";
 import { isReadable } from "@/lib/reading/written-content";
+import { journeyBadge } from "@/lib/collections/journey-status";
 
 export type NavigationItem = {
   id: string;
   label: string;
   href: string;
   isNew?: boolean;
+  badge?: string;
+  subtitle?: string;
   children?: NavigationItem[];
 };
 
@@ -68,7 +71,8 @@ export function buildLibraryNavigation(
         id: c.id,
         label: c.name,
         href: `/collections/${c.slug}`,
-        isNew: c.isNew,
+        badge: journeyBadge[c.status ?? (c.isNew ? "new" : "regular")],
+        subtitle: c.subtitle,
         children: c.parts.map((p) => ({
           id: p.id,
           label: `${p.sortOrder}. ${p.name}`,
@@ -100,6 +104,11 @@ export function buildLibraryNavigation(
         label: `Enpani #${a.audioNumber} · ${title(a)}`,
         href: `/audio/${a.slug}`,
       })),
+    },
+    {
+      id: "watch-discover",
+      label: "Watch & Discover",
+      href: "/watch-discover",
     },
     { id: "about", label: "About", href: "/about" },
   ];

@@ -15,6 +15,9 @@ export const collectionSchema = z.object({
   slug: z.string().min(1),
   subtitle: z.string().optional(),
   isNew: z.boolean().optional(),
+  status: z
+    .enum(["hidden", "coming-soon", "ongoing", "new", "regular"])
+    .optional(),
   aliases: z.array(z.string()).optional(),
   description: z.string().min(1).optional(),
   coverImageUrl: z.string().url().optional(),
@@ -24,3 +27,4 @@ export const collectionSchema = z.object({
 
 export type Collection = z.infer<typeof collectionSchema>;
 export type CollectionPart = z.infer<typeof collectionPartSchema>;
+export type CollectionStatus = NonNullable<Collection["status"]>;

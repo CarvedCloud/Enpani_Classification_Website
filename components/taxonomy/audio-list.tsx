@@ -14,6 +14,7 @@ type AudioListProps = {
   searchQuery?: string;
   showReadingLinks?: boolean;
   journeyPartName?: string;
+  previewJourney?: boolean;
 };
 
 export function AudioList({
@@ -23,6 +24,7 @@ export function AudioList({
   searchQuery = "",
   showReadingLinks = false,
   journeyPartName,
+  previewJourney,
 }: AudioListProps) {
   return (
     <ol className="taxonomy-audio-list" start={firstItemNumber}>
@@ -51,6 +53,7 @@ export function AudioList({
               <JourneyAudioStatus
                 audio={toPlaybackAudio(audio)}
                 partName={journeyPartName}
+                preview={previewJourney}
               />
             ) : (
               <p className="taxonomy-audio-status">

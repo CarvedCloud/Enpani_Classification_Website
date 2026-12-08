@@ -9,7 +9,15 @@ it("shows NEW journeys in source order, and hides the section when the markers a
     { name: "1. Family", part: "1. Start" },
     { name: "2. Wisdom (New)", part: "1. Start" },
   ];
-  const collections = buildLiveCollections(rows, []);
+  const mappedAudios = ["Growth", "Wisdom"].map((name) => ({
+    id: name,
+    slug: name,
+    title: name,
+    tags: [],
+    sources: [],
+    collectionMemberships: [{ collectionName: name, partName: "Start" }],
+  }));
+  const collections = buildLiveCollections(rows, mappedAudios);
   render(<NewJourneys collections={collections} />);
   expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
     expect.stringContaining("Growth"),
@@ -26,7 +34,7 @@ it("shows NEW journeys in source order, and hides the section when the markers a
           ...row,
           name: row.name.replace(/\s*\(new\)$/i, ""),
         })),
-        [],
+        mappedAudios,
       )}
     />,
   );

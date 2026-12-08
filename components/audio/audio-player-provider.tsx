@@ -24,8 +24,14 @@ type ContextValue = {
     queue?: readonly PublicAudio[],
     preferVideo?: boolean,
   ) => void;
-  playJourney: (entries: readonly QueueEntry[], label: string) => void;
+  playJourney: (
+    entries: readonly QueueEntry[],
+    label: string,
+    preview?: boolean,
+  ) => void;
+  clearPreviewPlayback: () => void;
   pauseAudio: () => void;
+  suspendForExternalVideo: () => () => void;
   resumeAudio: () => void;
   togglePlayback: () => void;
   stopAudio: () => void;
@@ -48,6 +54,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   const audio = useRef<HTMLAudioElement>(null);
   const videoHost = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLElement>(null);
+  const privateQueue = useRef(false);
   const [session] = useState(
     () =>
       new PlaybackSession(() => {
@@ -140,6 +147,8 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
         currentPartName: current?.partName,
         status: state.status,
         playAudio: (entry, queue = [entry], preferVideo = false) => {
+          // A public action replaces any privately labelled queue.
+          if (!session.externalVideoActive()) privateQueue.current = false;
           const index = queue.findIndex((a) => a.id === entry.id);
           session.start(
             (index >= 0 ? queue : [entry]).map((audio) => ({ audio })),
@@ -148,8 +157,19 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
             Math.max(0, index),
           );
         },
-        playJourney: (entries, label) => session.start(entries, label),
+        playJourney: (entries, label, preview = false) => {
+          if (session.externalVideoActive()) return;
+          privateQueue.current = preview;
+          session.start(entries, label);
+        },
+        clearPreviewPlayback: () => {
+          if (privateQueue.current) {
+            privateQueue.current = false;
+            session.close();
+          }
+        },
         pauseAudio: session.pause,
+        suspendForExternalVideo: session.suspendForExternalVideo,
         resumeAudio: session.resume,
         togglePlayback,
         stopAudio: session.stop,

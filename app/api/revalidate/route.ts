@@ -1,4 +1,4 @@
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidateTag } from "next/cache";
 
 import { LIVE_LIBRARY_CACHE_TAG } from "@/lib/data/google/live-enpani-library";
 import { isValidRevalidationSecret } from "@/lib/data/google/revalidation-auth";
@@ -27,17 +27,9 @@ export async function POST(request: Request) {
     );
   }
 
+  // All snapshot consumers render dynamically (including the sitemap).
+  // Expiring path entries can bypass the last-good stale tag during an outage.
   revalidateTag(LIVE_LIBRARY_CACHE_TAG, "max");
-  revalidatePath("/");
-  revalidatePath("/categories");
-  revalidatePath("/search");
-  revalidatePath("/read-reflect");
-  revalidatePath("/read-reflect/[audioSlug]", "page");
-  revalidatePath("/collections");
-  revalidatePath("/sitemap.xml");
-  revalidatePath("/audio/[audioSlug]", "page");
-  revalidatePath("/categories/[categorySlug]", "page");
-  revalidatePath("/collections/[collectionSlug]", "page");
 
   return Response.json({ revalidated: true });
 }

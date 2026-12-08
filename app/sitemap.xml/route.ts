@@ -4,7 +4,7 @@ import { absoluteSiteUrl } from "@/lib/site-config";
 import { buildPrimaryTaxonomy } from "@/lib/taxonomy/primary-taxonomy";
 import { isReadable } from "@/lib/reading/written-content";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   const homeUrl = absoluteSiteUrl("/");
@@ -49,6 +49,11 @@ export async function GET() {
       changeFrequency: "weekly" as const,
       priority: 0.7,
     })),
+    {
+      url: absoluteSiteUrl("/watch-discover")!,
+      changeFrequency: "weekly",
+      priority: 0.7,
+    },
     ...catalogue.map((audio) => ({
       url: absoluteSiteUrl(`/audio/${audio.slug}`)!,
       changeFrequency: "monthly" as const,
@@ -57,6 +62,9 @@ export async function GET() {
   ];
 
   return new Response(renderSitemapXml(entries), {
-    headers: { "content-type": "application/xml; charset=utf-8" },
+    headers: {
+      "content-type": "application/xml; charset=utf-8",
+      "cache-control": "no-store",
+    },
   });
 }

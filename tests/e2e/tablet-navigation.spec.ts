@@ -1,5 +1,37 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+test("publication submenu keeps the full subtitle, status and direct part links within the tablet drawer", async ({
+  page,
+}) => {
+  test.skip(
+    !process.env.ENPANI_PUBLICATION_FIXTURE,
+    "Requires the synthetic publication workbook.",
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open navigation" }).tap();
+  const drawer = page.getByRole("dialog");
+  await drawer.getByRole("button", { name: "Collections" }).tap();
+  await drawer.getByRole("button", { name: /Ongoing journey fixture/ }).tap();
+  await expect(
+    drawer.getByText("Long subtitle for the journey menu"),
+  ).toBeVisible();
+  await expect(drawer.getByText("IN PROGRESS", { exact: true })).toBeVisible();
+  await expect(
+    drawer.getByRole("link", { name: "View Entire Journey" }),
+  ).toBeVisible();
+  const part = drawer.getByRole("link", { name: "1. First", exact: true });
+  const href = await part.getAttribute("href");
+  await part.tap();
+  await expect(page).toHaveURL(href!);
+  await expect(drawer).not.toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Ongoing journey fixture" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
 async function openCategoryBrowser(page: Page) {
   await page.goto("/");
   const mobileButton = page.getByRole("button", { name: "Open navigation" });

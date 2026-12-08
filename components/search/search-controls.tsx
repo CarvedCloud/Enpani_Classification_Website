@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
+import { PreviewSearchForm } from "@/components/preview/preview-access";
 import type {
   SearchFacetOptions,
   ResolvedSearchQuery,
@@ -45,13 +46,8 @@ export function SearchControls({
   errors = [],
 }: SearchControlsProps) {
   const advancedActive = Boolean(query.numberFrom || query.numberTo);
-  return (
-    <form
-      key={`${action}:${JSON.stringify(query)}`}
-      className="search-controls"
-      action={action}
-      method="get"
-    >
+  const fields = (
+    <>
       <div className="search-query-row">
         <label className="search-query-label" htmlFor="catalogue-query">
           Search the catalogue
@@ -129,6 +125,16 @@ export function SearchControls({
       <Link className="clear-filters" href={action as Route}>
         Clear Filters
       </Link>
+    </>
+  );
+  const key = `${action}:${JSON.stringify(query)}`;
+  return action === "/search" ? (
+    <PreviewSearchForm key={key} className="search-controls" action={action}>
+      {fields}
+    </PreviewSearchForm>
+  ) : (
+    <form key={key} className="search-controls" action={action} method="get">
+      {fields}
     </form>
   );
 }

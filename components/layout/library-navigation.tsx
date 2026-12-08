@@ -5,10 +5,11 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { NavigationItem } from "@/lib/navigation/library-navigation";
 
 function Badge({ item }: { item: NavigationItem }) {
+  const badge = item.badge || (item.isNew ? "NEW" : "");
   return (
     <>
       {item.label}
-      {item.isNew ? <span className="journey-new-badge">NEW</span> : null}
+      {badge ? <span className="journey-new-badge">{badge}</span> : null}
     </>
   );
 }
@@ -56,7 +57,10 @@ export function DesktopLibraryMenu({
   const openedByHover = useRef(false);
   const child =
     item.children?.find((c) => c.id === selected) ??
-    item.children?.find((c) => c.children?.length);
+    item.children?.find((c) => c.children?.length) ??
+    (item.id === "collections" ? item.children?.[0] : undefined);
+  const hasSubmenu =
+    !!child && (item.id === "collections" || !!child.children?.length);
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
@@ -119,7 +123,7 @@ export function DesktopLibraryMenu({
       {open ? (
         <div
           id={`menu-${item.id}`}
-          className={`category-mega-menu library-mega-menu${child?.children?.length ? "" : "single-panel"}`}
+          className={`category-mega-menu library-mega-menu${hasSubmenu ? "" : "single-panel"}`}
           aria-label={`Browse ${item.label.toLowerCase()}`}
         >
           <div className="category-menu-main">
@@ -143,7 +147,8 @@ export function DesktopLibraryMenu({
                   >
                     <Badge item={entry} />
                   </Link>
-                  {entry.children?.length ? (
+                  {entry.children?.length ||
+                  (item.id === "collections" && entry.children) ? (
                     <button
                       type="button"
                       className="category-expand-button"
@@ -185,16 +190,20 @@ export function DesktopLibraryMenu({
               ))}
             </div>
           </div>
-          {child?.children?.length ? (
+          {child && hasSubmenu ? (
             <div
               id={`submenu-${item.id}`}
-              className="category-menu-subcategories"
+              className={
+                item.id === "collections"
+                  ? "category-menu-subcategories journey-menu-details"
+                  : "category-menu-subcategories"
+              }
             >
               <p className="category-menu-kicker">
                 {item.id === "categories"
                   ? "Subcategories"
                   : item.id === "collections"
-                    ? "Journey parts"
+                    ? "Curated journey"
                     : "Read & Reflect"}
               </p>
               <Link
@@ -202,10 +211,22 @@ export function DesktopLibraryMenu({
                 href={child.href as Route}
                 onClick={close}
               >
-                {child.label}
+                <Badge item={child} />
               </Link>
+              {child.subtitle && (
+                <p className="nav-journey-subtitle">{child.subtitle}</p>
+              )}
+              {item.id === "collections" && (
+                <Link
+                  className="category-menu-current"
+                  href={child.href as Route}
+                  onClick={close}
+                >
+                  View Entire Journey
+                </Link>
+              )}
               <div className="category-menu-list" onKeyDown={listKeys}>
-                {child.children.map((entry) => (
+                {child.children?.map((entry) => (
                   <Link
                     key={entry.id}
                     href={entry.href as Route}
@@ -244,7 +265,7 @@ export function NavigationDrawer({
     document.body.style.overflow = "hidden";
     const background = [
       ...document.querySelectorAll<HTMLElement>(
-        ".header-inner, main, .site-footer, .global-player",
+        ".header-inner, main, .site-footer, .global-player, .preview-toolbar",
       ),
     ];
     const states = background.map((el) => el.inert);
@@ -330,6 +351,16 @@ export function NavigationDrawer({
           aria-label="Mobile navigation"
           onKeyDown={listKeys}
         >
+          {current && (current.subtitle || current.badge) && (
+            <div className="drawer-journey-meta">
+              {current.subtitle && (
+                <p className="nav-journey-subtitle">{current.subtitle}</p>
+              )}
+              {current.badge && (
+                <span className="journey-new-badge">{current.badge}</span>
+              )}
+            </div>
+          )}
           {current ? (
             <Link
               className="drawer-view-all"
@@ -340,7 +371,8 @@ export function NavigationDrawer({
             </Link>
           ) : null}
           {entries.map((entry) =>
-            entry.children?.length ? (
+            entry.children?.length ||
+            (current?.id === "collections" && entry.children) ? (
               <button
                 type="button"
                 className="drawer-item"

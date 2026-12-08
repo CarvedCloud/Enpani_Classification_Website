@@ -1,8 +1,9 @@
 import type { PublicAudio } from "@/lib/domain/audio";
-import type { Collection } from "@/lib/domain/collection";
+import type { Collection, CollectionStatus } from "@/lib/domain/collection";
 import { compareListeningOrder } from "./listening-order";
 import {
   collectionMatchingKey,
+  collectionEditorialFlag,
   collectionPresentation,
   collectionSlug,
   legacyCollectionSlug,
@@ -52,11 +53,16 @@ export function buildLiveCollections(
       legacyCollectionSlug(presentation.title),
       ...memberships.map(({ m }) => legacyCollectionSlug(m.collectionName)),
     ]);
-    return {
+    const { flag, issue } = collectionEditorialFlag(block.name);
+    if (issue)
+      console.warn(
+        "[enpani-sync] Journey status conflict or malformed flag in collection block",
+        index + 1,
+      );
+    const collection: Collection = {
       id,
       name: presentation.title,
       subtitle: presentation.subtitle,
-      isNew: presentation.isNew,
       slug: collectionSlug(block.name),
       aliases: [...aliases],
       sortOrder: index + 1,
@@ -95,5 +101,12 @@ export function buildLiveCollections(
         };
       }),
     };
+    const status: CollectionStatus =
+      flag === "hidden"
+        ? "hidden"
+        : collection.parts.some((p) => p.audioIds.length)
+          ? flag
+          : "coming-soon";
+    return { ...collection, status, isNew: status === "new" };
   });
 }

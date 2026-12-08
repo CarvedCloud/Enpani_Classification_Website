@@ -1,24 +1,35 @@
+import { takeStatusFlags, takeTrailingGroup } from "./status-flags";
+
+export function collectionEditorialFlag(value: string) {
+  const { flags, issue } = takeStatusFlags(value, [
+    "hidden",
+    "ongoing",
+    "new",
+  ] as const);
+  const flag =
+    issue || flags.has("hidden")
+      ? "hidden"
+      : flags.has("ongoing")
+        ? "ongoing"
+        : flags.has("new")
+          ? "new"
+          : "regular";
+  return { flag, issue } as const;
+}
+
 /** Presentation parsing is limited to collections; source taxonomy is untouched. */
 export function collectionPresentation(value: string) {
-  const isNew = /\(new\)\s*$/i.test(value);
-  let title = value
-    .replace(/\s*\(new\)\s*$/i, "")
-    .trim()
-    .replace(/^\d+\s*[.)]\s*/, "");
-  let subtitle: string | undefined;
-  // Match balanced trailing parentheses, including nested parentheses in subtitles.
-  if (title.endsWith(")")) {
-    let depth = 0;
-    for (let i = title.length - 1; i >= 0; i--) {
-      if (title[i] === ")") depth++;
-      if (title[i] === "(" && --depth === 0) {
-        subtitle = title.slice(i + 1, -1).trim() || undefined;
-        title = title.slice(0, i).trim();
-        break;
-      }
-    }
-  }
-  return { title, subtitle, isNew };
+  const stripped = takeStatusFlags(value, ["hidden", "ongoing", "new"]).text;
+  const [title, subtitle] = takeTrailingGroup(
+    stripped.replace(/^\d+\s*[.)]\s*/, ""),
+    "(",
+    ")",
+  );
+  return {
+    title,
+    subtitle,
+    isNew: collectionEditorialFlag(value).flag === "new",
+  };
 }
 
 export function collectionMatchingKey(value: string): string {

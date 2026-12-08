@@ -12,7 +12,7 @@ export function SiteHeader({ items }: { items: NavigationItem[] }) {
   const pathname = usePathname() ?? "/";
   useEffect(() => {
     const media = window.matchMedia(
-      "(min-width: 1101px) and (hover: hover) and (pointer: fine)",
+      "(min-width: 1181px) and (hover: hover) and (pointer: fine)",
     );
     const change = () => {
       if (media.matches) setIsMenuOpen(false);

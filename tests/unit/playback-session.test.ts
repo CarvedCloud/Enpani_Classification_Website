@@ -120,6 +120,28 @@ describe("shared mixed-media playback session", () => {
     events[0]!.playing();
     expect(session.getSnapshot().status).toBe("playing");
   });
+  it("suspends Enpani playback for an external video without losing position or automatically resuming", () => {
+    session.start([
+      { audio: record("1", ["direct-audio"]) },
+      { audio: record("2", ["youtube"]) },
+    ]);
+    events[0]!.progress(12, 100);
+    const release = session.suspendForExternalVideo();
+    expect(session.getSnapshot()).toMatchObject({
+      status: "paused",
+      index: 0,
+      time: 12,
+    });
+    session.resume();
+    session.next();
+    events[0]!.ended();
+    expect(media[0]!.play).toHaveBeenCalledTimes(1);
+    expect(session.getSnapshot().index).toBe(0);
+    release();
+    expect(session.getSnapshot().status).toBe("paused");
+    session.resume();
+    expect(media[0]!.play).toHaveBeenCalledTimes(2);
+  });
   it("part queues stop at their own end and replacements cannot advance old sessions", () => {
     session.start([{ audio: record("1", ["youtube"]) }], "Part One");
     events[0]!.ended();

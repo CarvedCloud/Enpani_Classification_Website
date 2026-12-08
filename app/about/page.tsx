@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { liveLibraryRepository } from "@/lib/data/live-library-repository";
+import { introductionVideo } from "@/lib/videos/sheet-videos";
+import { VideoGallery } from "@/components/videos/video-gallery";
 
 export const metadata: Metadata = {
   title: "About EnPani",
@@ -6,7 +9,9 @@ export const metadata: Metadata = {
     "Learn about EnPani, a library of timeless wisdom shared through the discourses of Sri Velukkudi Krishnan Swami.",
 };
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const { videos = [] } = await liveLibraryRepository.get();
+  const introduction = introductionVideo(videos);
   return (
     <main id="main-content" className="about-page catalogue-page">
       <header className="catalogue-hero">
@@ -15,6 +20,18 @@ export default function AboutPage() {
           <em>Our Humble Offering at Swami&apos;s Lotus Feet</em>
         </p>
       </header>
+
+      {introduction && (
+        <section
+          className="video-directory-section about-introduction"
+          aria-labelledby="about-library-video"
+        >
+          <h2 id="about-library-video" className="section-heading">
+            Library Introduction
+          </h2>
+          <VideoGallery videos={[introduction]} />
+        </section>
+      )}
 
       <article className="about-prose">
         <section aria-labelledby="about-timeless-wisdom">
