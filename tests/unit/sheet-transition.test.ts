@@ -3,6 +3,7 @@ import { readSheetVideos } from "@/lib/videos/sheet-videos";
 import { processLibraryValues } from "@/lib/data/google/live-enpani-library";
 import { readFileSync } from "node:fs";
 import { parseLibraryWorkbook } from "@/lib/data/google/library-workbook";
+import { mediaIntroduction, publicMediaGroups } from "@/lib/videos/sheet-media";
 
 it.skipIf(!process.env.ENPANI_RECOVERY_WORKBOOK)(
   "imports the current live workbook without losing either tab",
@@ -18,6 +19,9 @@ it.skipIf(!process.env.ENPANI_RECOVERY_WORKBOOK)(
     expect(
       data.videos.some((video) => video.groupKey === "library introduction"),
     ).toBe(true);
+    expect(
+      mediaIntroduction(publicMediaGroups(data.media.groups))?.assets.length,
+    ).toBeGreaterThan(0);
     console.info(
       "Recovery workbook:",
       data.audios.length,
@@ -83,6 +87,9 @@ it("accepts the live hybrid headings, imports both tabs, and reads BD rather tha
     description: "Fresh description",
     related: "/categories",
   });
+  expect(
+    mediaIntroduction(publicMediaGroups(data.media.groups))?.assets[0]?.kind,
+  ).toBe("youtube");
 });
 
 it("keeps the introduction for either complete schema", () => {

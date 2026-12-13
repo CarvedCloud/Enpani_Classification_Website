@@ -4,12 +4,14 @@ import Link from "next/link";
 import { liveLibraryRepository } from "@/lib/data/live-library-repository";
 import { NewJourneys } from "@/components/collections/new-journeys";
 import { FeaturedVideos } from "@/components/videos/video-gallery";
+import { FeaturedMedia } from "@/components/videos/media-directory";
 
 export default async function HomePage() {
   const {
     featuredAudios,
     collections,
     videos = [],
+    media,
   } = await liveLibraryRepository.get();
 
   return (
@@ -46,7 +48,11 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <FeaturedVideos videos={videos} home />
+      {media?.modern ? (
+        <FeaturedMedia groups={media.groups} home />
+      ) : (
+        <FeaturedVideos videos={videos} home />
+      )}
 
       {featuredAudios.length ? (
         <section

@@ -24,7 +24,7 @@ test("private Sync Now publishes a fresh snapshot, but a source failure keeps th
       .getByLabel("Preview password")
       .fill(process.env.PRIVATE_PREVIEW_PASSWORD!);
     await page.getByRole("button", { name: "Enter Preview" }).click();
-    await page.locator(".preview-toolbar summary").click();
+    await page.getByRole("button", { name: "Private Preview" }).click();
     await page.getByRole("link", { name: "Hidden Curated Journeys" }).click();
     await writeFile(stage!, "publish");
     await page.getByRole("button", { name: "Sync Now" }).click();

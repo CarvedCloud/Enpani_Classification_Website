@@ -3,13 +3,15 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { NavigationItem } from "@/lib/navigation/library-navigation";
+import { JourneyStatusMarker } from "@/components/collections/journey-status-marker";
+import { useAnchoredMenu } from "./anchored-menu";
 
 function Badge({ item }: { item: NavigationItem }) {
   const badge = item.badge || (item.isNew ? "NEW" : "");
   return (
     <>
       {item.label}
-      {badge ? <span className="journey-new-badge">{badge}</span> : null}
+      <JourneyStatusMarker label={badge} />
     </>
   );
 }
@@ -18,11 +20,13 @@ function viewAll(item: NavigationItem) {
     ? "View All New Arrivals"
     : item.id === "collections"
       ? "View All Collections"
-      : item.href.startsWith("/collections/")
-        ? "View Entire Journey"
-        : item.id === "categories"
-          ? "View all categories"
-          : `View All ${item.label}`;
+      : item.href.startsWith("/watch-discover/")
+        ? "View Entire Series"
+        : item.href.startsWith("/collections/")
+          ? "View Entire Journey"
+          : item.id === "categories"
+            ? "View all categories"
+            : `View All ${item.label}`;
 }
 function listKeys(event: KeyboardEvent<HTMLElement>) {
   if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
@@ -50,29 +54,28 @@ export function DesktopLibraryMenu({
   item: NavigationItem;
   active: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const {
+    anchor: ref,
+    panel,
+    open,
+    show,
+    close: hide,
+  } = useAnchoredMenu(item.id);
   const [selected, setSelected] = useState<string>();
-  const ref = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const openedByHover = useRef(false);
   const child =
-    item.children?.find((c) => c.id === selected) ??
-    item.children?.find((c) => c.children?.length) ??
-    (item.id === "collections" ? item.children?.[0] : undefined);
+    selected === undefined
+      ? item.children?.find((c) => c.children?.length)
+      : item.children?.find((c) => c.id === selected);
   const hasSubmenu =
-    !!child && (item.id === "collections" || !!child.children?.length);
-  useEffect(() => {
-    if (!open) return;
-    const outside = (event: PointerEvent) => {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
-  }, [open]);
+    !!child?.children?.length ||
+    (item.id === "collections" && !!child?.subtitle);
   useEffect(() => () => clearTimeout(timer.current), []);
   const close = () => {
     clearTimeout(timer.current);
-    setOpen(false);
+    openedByHover.current = false;
+    hide();
   };
   return (
     <div
@@ -83,7 +86,7 @@ export function DesktopLibraryMenu({
         clearTimeout(timer.current);
         if (e.pointerType === "mouse" && !open) {
           openedByHover.current = true;
-          setOpen(true);
+          show();
         }
       }}
       onPointerLeave={(e) => {
@@ -108,22 +111,36 @@ export function DesktopLibraryMenu({
         className="nav-link category-menu-trigger"
         type="button"
         aria-expanded={open}
-        aria-controls={`menu-${item.id}`}
+        aria-controls={open ? `menu-${item.id}` : undefined}
         aria-current={active ? "page" : undefined}
         onClick={() => {
           clearTimeout(timer.current);
           if (openedByHover.current) {
             openedByHover.current = false;
-            setOpen(true);
-          } else setOpen((v) => !v);
+            show();
+          } else if (open) close();
+          else show();
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowDown") return;
+          event.preventDefault();
+          show();
+          requestAnimationFrame(() =>
+            panel.current?.querySelector("a")?.focus(),
+          );
         }}
       >
         {item.label} <span aria-hidden="true">⌄</span>
       </button>
       {open ? (
-        <div
+        <section
+          ref={panel}
           id={`menu-${item.id}`}
-          className={`category-mega-menu library-mega-menu${hasSubmenu ? "" : "single-panel"}`}
+          className={
+            hasSubmenu
+              ? "category-mega-menu library-mega-menu"
+              : "category-mega-menu library-mega-menu single-panel"
+          }
           aria-label={`Browse ${item.label.toLowerCase()}`}
         >
           <div className="category-menu-main">
@@ -148,7 +165,7 @@ export function DesktopLibraryMenu({
                     <Badge item={entry} />
                   </Link>
                   {entry.children?.length ||
-                  (item.id === "collections" && entry.children) ? (
+                  (item.id === "collections" && entry.subtitle) ? (
                     <button
                       type="button"
                       className="category-expand-button"
@@ -158,7 +175,11 @@ export function DesktopLibraryMenu({
                           : `Show items for ${entry.label}`
                       }
                       aria-expanded={child?.id === entry.id}
-                      aria-controls={`submenu-${item.id}`}
+                      aria-controls={
+                        child?.id === entry.id && hasSubmenu
+                          ? `submenu-${item.id}`
+                          : undefined
+                      }
                       onClick={(e) => {
                         setSelected(entry.id);
                         if (e.detail === 0)
@@ -194,7 +215,7 @@ export function DesktopLibraryMenu({
             <div
               id={`submenu-${item.id}`}
               className={
-                item.id === "collections"
+                item.id === "collections" || item.id === "watch-discover"
                   ? "category-menu-subcategories journey-menu-details"
                   : "category-menu-subcategories"
               }
@@ -204,7 +225,9 @@ export function DesktopLibraryMenu({
                   ? "Subcategories"
                   : item.id === "collections"
                     ? "Curated journey"
-                    : "Read & Reflect"}
+                    : item.id === "watch-discover"
+                      ? "Media series"
+                      : "Read & Reflect"}
               </p>
               <Link
                 className="category-menu-current"
@@ -216,13 +239,13 @@ export function DesktopLibraryMenu({
               {child.subtitle && (
                 <p className="nav-journey-subtitle">{child.subtitle}</p>
               )}
-              {item.id === "collections" && (
+              {(item.id === "collections" || item.id === "watch-discover") && (
                 <Link
                   className="category-menu-current"
                   href={child.href as Route}
                   onClick={close}
                 >
-                  View Entire Journey
+                  {viewAll(child)}
                 </Link>
               )}
               <div className="category-menu-list" onKeyDown={listKeys}>
@@ -238,7 +261,7 @@ export function DesktopLibraryMenu({
               </div>
             </div>
           ) : null}
-        </div>
+        </section>
       ) : null}
     </div>
   );
@@ -356,9 +379,7 @@ export function NavigationDrawer({
               {current.subtitle && (
                 <p className="nav-journey-subtitle">{current.subtitle}</p>
               )}
-              {current.badge && (
-                <span className="journey-new-badge">{current.badge}</span>
-              )}
+              <JourneyStatusMarker label={current.badge} />
             </div>
           )}
           {current ? (

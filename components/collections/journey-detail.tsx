@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { JourneyPlayback } from "@/components/collections/journey-playback";
+import { JourneyStatusMarker } from "@/components/collections/journey-status-marker";
 import { toPlaybackAudio } from "@/lib/audio/source-utils";
 import { AudioList } from "@/components/taxonomy/audio-list";
 import { resolveCollectionParts } from "@/lib/collections/collection-service";
@@ -54,7 +55,7 @@ export function JourneyDetail({
         {collection.subtitle ? (
           <p className="collection-subtitle">{collection.subtitle}</p>
         ) : null}
-        {badge && <span className="journey-new-badge">{badge}</span>}
+        <JourneyStatusMarker label={badge} />
         {preview && (
           <p className="catalogue-intro">
             Unpublished journey · read-only preview

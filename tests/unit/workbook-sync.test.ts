@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { zipSync, strToU8 } from "fflate";
 import { parseLibraryWorkbook } from "@/lib/data/google/library-workbook";
+import { readSheetMedia } from "@/lib/videos/sheet-media";
 import {
   createSnapshotLoader,
   newestSnapshot,
@@ -8,7 +9,7 @@ import {
   unpackSnapshot,
 } from "@/lib/data/google/library-snapshot";
 
-function workbook() {
+function workbook(media = false) {
   return zipSync(
     Object.fromEntries(
       Object.entries({
@@ -18,10 +19,12 @@ function workbook() {
           '<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/><Relationship Id="r2" Target="worksheets/sheet2.xml"/></Relationships>',
         "xl/sharedStrings.xml":
           "<sst><si><t>Title</t></si><si><t>தமிழ்\nWisdom</t></si></sst>",
-        "xl/worksheets/sheet1.xml":
-          '<worksheet><sheetData><row r="1"><c r="B1" t="s"><v>0</v></c></row><row r="2"><c r="A2"><v>3997.0</v></c><c r="B2" t="s"><v>1</v></c><c r="J2" t="inlineStr"><is><t>8_11</t></is></c></row></sheetData></worksheet>',
-        "xl/worksheets/sheet2.xml":
-          '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Collection Name</t></is></c></row></sheetData></worksheet>',
+        "xl/worksheets/sheet1.xml": media
+          ? '<worksheet><sheetData><row r="1"><c r="K1" t="inlineStr"><is><t>Special Category</t></is></c><c r="L1" t="inlineStr"><is><t>Special Reference</t></is></c></row><row r="2"><c r="K2" t="inlineStr"><is><t>Series</t></is></c><c r="L2"><v>4.10</v></c></row></sheetData></worksheet>'
+          : '<worksheet><sheetData><row r="1"><c r="B1" t="s"><v>0</v></c></row><row r="2"><c r="A2"><v>3997.0</v></c><c r="B2" t="s"><v>1</v></c><c r="J2" t="inlineStr"><is><t>8_11</t></is></c></row></sheetData></worksheet>',
+        "xl/worksheets/sheet2.xml": media
+          ? '<worksheet><sheetData><row r="1"><c r="AY1" t="inlineStr"><is><t>Media Description</t></is></c><c r="AZ1" t="inlineStr"><is><t>Media Links</t></is></c><c r="BA1" t="inlineStr"><is><t>Media Thumbnail</t></is></c><c r="BB1" t="inlineStr"><is><t>Media Group</t></is></c><c r="BC1" t="inlineStr"><is><t>Media Subgroup</t></is></c></row><row r="2"><c r="BB2" t="inlineStr"><is><t>Series</t></is></c><c r="BC2"><v>4.10</v></c></row></sheetData></worksheet>'
+          : '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Collection Name</t></is></c></row></sheetData></worksheet>',
       }).map(([k, v]) => [k, strToU8(v)]),
     ),
   );
@@ -35,6 +38,18 @@ it("reads both tabs atomically without mixed-type inference or Unicode loss", ()
   expect(result.mainTable[1]?.[9]).toBe("8_11");
   expect(result.groupHeadings[0]?.[0]).toBe("Collection Name");
   expect(() => parseLibraryWorkbook(new Uint8Array())).toThrow();
+});
+
+it("preserves and resolves a reference with trailing zeroes on both worksheets", () => {
+  const { mainTable, groupHeadings } = parseLibraryWorkbook(workbook(true));
+  expect(mainTable[1]?.[11]).toBe("4.10");
+  const media = readSheetMedia(groupHeadings, mainTable, [
+    { sourceRow: 2, id: "audio" },
+  ]);
+  expect(media.groups[0]?.subgroups[0]).toMatchObject({
+    name: "4.10",
+    audioIds: ["audio"],
+  });
 });
 
 it("compresses large snapshots well below the Next cache limit and round-trips all content", () => {

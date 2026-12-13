@@ -12,11 +12,13 @@ export function JourneyPlayback({
   label,
   part = false,
   preview = false,
+  buttonLabel,
 }: {
   entries: QueueEntry[];
   label: string;
   part?: boolean;
   preview?: boolean;
+  buttonLabel?: string;
 }) {
   const { playJourney } = useAudioPlayer();
   const available = entries.filter(
@@ -34,7 +36,7 @@ export function JourneyPlayback({
         disabled={!available}
         onClick={() => playJourney(entries, label, preview)}
       >
-        {part ? "Play This Part" : "Play Entire Journey"}
+        {buttonLabel ?? (part ? "Play This Part" : "Play Entire Journey")}
       </button>
     </div>
   );

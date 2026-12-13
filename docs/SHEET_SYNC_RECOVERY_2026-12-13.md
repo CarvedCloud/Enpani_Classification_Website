@@ -34,6 +34,11 @@ and unrecognized headings. The production-build fixture passed authenticated
 Sync Now, unauthorized access, cooldown, publication and an upstream 503
 without advancing the last successful timestamp.
 
-No sheet data or permissions were modified. Production should be verified
-by comparing the public status timestamp and live content across ordinary
-requests separated by a cache interval.
+No sheet data or permissions were modified. Fix `4638a92` was deployed to
+Vercel Production (`dpl_HgpMbswVHhvHk8ECSp6jzPLHr2rc`). #4017 appeared in
+New Arrivals and the Library Introduction appeared on About. Authenticated
+Sync Now returned success at 9:16:24 AM IST, the public snapshot advanced at
+9:16:28 AM, and a later ordinary request triggered another successful automatic
+refresh at 9:21:38 AM IST without any manual trigger or redeployment.
+Subsequent public observations showed successful snapshots at 9:35:31 AM and
+9:43:54 AM IST, confirming the refresh continued across further intervals.

@@ -3,6 +3,7 @@ import { buildPrimaryTaxonomy } from "@/lib/taxonomy/primary-taxonomy";
 import { getNewArrivals } from "@/lib/catalogue/new-arrivals";
 import { isReadable } from "@/lib/reading/written-content";
 import { journeyBadge } from "@/lib/collections/journey-status";
+import { mediaHref } from "@/lib/videos/sheet-media";
 
 export type NavigationItem = {
   id: string;
@@ -22,6 +23,7 @@ export function buildLibraryNavigation(
     library.taxonomyOrdering,
   );
   const readable = library.audios.filter(isReadable);
+  const mediaGroups = library.media?.groups ?? [];
   const title = (a: (typeof readable)[number]) =>
     !/[a-z]/i.test(a.title) &&
     a.translatedTitle &&
@@ -109,6 +111,22 @@ export function buildLibraryNavigation(
       id: "watch-discover",
       label: "Watch & Discover",
       href: "/watch-discover",
+      children: mediaGroups.length
+        ? mediaGroups.map((group) => ({
+            id: group.slug,
+            label: group.name,
+            href: mediaHref(group),
+            subtitle: group.subtitle,
+            isNew:
+              group.featured || group.subgroups.some((item) => item.featured),
+            children: group.subgroups.map((item) => ({
+              id: item.slug,
+              label: item.name,
+              href: mediaHref(group, item),
+              isNew: item.featured,
+            })),
+          }))
+        : undefined,
     },
     { id: "about", label: "About", href: "/about" },
   ];

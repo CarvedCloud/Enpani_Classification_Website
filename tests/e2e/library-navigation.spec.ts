@@ -1,5 +1,40 @@
 import { expect, test } from "@playwright/test";
 
+test("desktop menus align with their own triggers and stay inside the viewport", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Desktop dropdown geometry");
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await page.goto("/");
+  const categories = page.getByRole("button", { name: /^Categories/ });
+  const arrivals = page.getByRole("button", { name: /^New Arrivals/ });
+  const categoryPanel = page.getByLabel("Browse categories");
+  const arrivalsPanel = page.getByLabel("Browse new arrivals");
+  await categories.hover();
+  await expect(categoryPanel).toBeVisible();
+  const trigger = (await categories.boundingBox())!;
+  const menu = (await categoryPanel.boundingBox())!;
+  expect(Math.abs(menu.x - trigger.x)).toBeLessThan(2);
+  expect(menu.y - (trigger.y + trigger.height)).toBeLessThan(2);
+  await arrivals.hover();
+  await expect(categoryPanel).toBeHidden();
+  await expect(arrivalsPanel).toHaveClass(/\bsingle-panel\b/);
+  for (const width of [1920, 1181]) {
+    await page.setViewportSize({ width, height: 650 });
+    await expect
+      .poll(async () => {
+        const box = (await arrivalsPanel.boundingBox())!;
+        return Math.max(
+          -box.x,
+          box.x + box.width - width,
+          box.y + box.height - 650,
+        );
+      })
+      .toBeLessThanOrEqual(0);
+  }
+});
+
 test("journey, reading, and arrivals menus support direct navigation and keyboard close", async ({
   page,
 }) => {

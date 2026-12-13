@@ -186,7 +186,7 @@ test("masked POST activates read-only preview; logout and history cannot reopen 
   );
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Strict" });
   await expect(page.getByText("Preview Mode", { exact: true })).toBeVisible();
-  await page.locator(".preview-toolbar summary").click();
+  await page.getByRole("button", { name: "Private Preview" }).click();
   await page.getByRole("link", { name: "Hidden Videos", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Secret fixture video" }),
@@ -207,7 +207,7 @@ test("masked POST activates read-only preview; logout and history cannot reopen 
   await expect(
     page.getByRole("complementary", { name: "Audio player" }),
   ).toBeVisible();
-  const toggle = page.locator(".preview-toolbar summary");
+  const toggle = page.getByRole("button", { name: "Private Preview" });
   if (!(await page.getByRole("button", { name: "Exit Preview" }).isVisible()))
     await toggle.click();
   await page.getByRole("button", { name: "Exit Preview" }).click();

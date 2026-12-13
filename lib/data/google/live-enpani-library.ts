@@ -21,6 +21,7 @@ import { toPublicAudio } from "@/lib/domain/audio";
 import { buildLiveCollections } from "@/lib/collections/live-collections";
 import { collectionDiagnostics } from "@/lib/collections/collection-diagnostics";
 import { readSheetVideos, type SheetVideo } from "@/lib/videos/sheet-videos";
+import { readSheetMedia, type SheetMedia } from "@/lib/videos/sheet-media";
 import { publicLibraryProjection } from "./publication";
 
 export const LIVE_LIBRARY_CACHE_TAG = "enpani-live-library";
@@ -47,6 +48,7 @@ export type EnpaniLibraryContent = {
   featuredAudios: FeaturedAudio[];
   taxonomyOrdering: TaxonomyOrdering;
   videos?: SheetVideo[];
+  media?: SheetMedia;
 };
 type EditorialLibraryContent = EnpaniLibraryContent & { videos: SheetVideo[] };
 
@@ -217,8 +219,8 @@ export function processLibraryValues(
   mainTableValues: GoogleSheetValues,
   groupHeadingsValues: GoogleSheetValues,
 ) {
-  const baseAudios =
-    importPublicEnpaniMainTable(mainTableValues).map(toPublicAudio);
+  const imported = importPublicEnpaniMainTable(mainTableValues);
+  const baseAudios = imported.map(toPublicAudio);
   const parsedHeadings = parseLiveGroupHeadings(
     groupHeadingsValues,
     baseAudios,
@@ -232,6 +234,7 @@ export function processLibraryValues(
   return {
     audios,
     videos: readSheetVideos(groupHeadingsValues),
+    media: readSheetMedia(groupHeadingsValues, mainTableValues, imported),
     collections: parsedHeadings.collections,
     taxonomyOrdering: parsedHeadings.taxonomyOrdering,
     featuredAudios: parsedHeadings.featuredAudios.map((featured) => ({
@@ -318,7 +321,7 @@ const loadLiveLibraryContent = createSnapshotLoader(async () => {
 const getCachedLiveLibraryContent = unstable_cache(
   async () => preparedSnapshot.getStore() ?? loadLiveLibraryContent(),
   [
-    "enpani-server-library-v6-sync-recovery",
+    "enpani-server-library-v7-multimedia",
     publicEnpaniSheetConfiguration.spreadsheetId,
   ],
   {

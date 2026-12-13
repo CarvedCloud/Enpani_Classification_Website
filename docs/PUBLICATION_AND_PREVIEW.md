@@ -12,10 +12,11 @@ columns, permissions, data or Google Sheet features were changed.
 | BB     | Video Group          | Group label with optional final `(featured)` or `(hidden)`                 |
 | BC     | Related Content Link | Optional HTTPS URL or internal path, including journey anchors             |
 
-Rows are read from row 2 down, including after gaps. A video needs details, a
-supported URL and a group. The verified Library Introduction row has no URL;
-populate AZ when ready. Its first eligible public video appears on About
-whether or not it is featured. AQ–AX remains untouched.
+Rows are read from row 2 down, including after gaps. A legacy video needs
+details, a supported URL and a group. The eligible public Library Introduction
+appears on About whether or not it is featured. The website also supports the
+new AY–BD layout; see [Multimedia and worksheet transition](MULTIMEDIA_2026-12-13.md).
+AQ–AX remains untouched.
 
 Journey flags are case-insensitive. Hidden wins; conflicting or malformed
 recognized flags are hidden and logged. With zero mapped EnPanis a non-hidden
@@ -70,12 +71,12 @@ public audio records without hiding them. Related links to hidden internal
 journeys are suppressed publicly. Private routes verify the session, and
 unauthenticated requests cannot retrieve unpublished records.
 
-The actual successful timestamp, 60-second request-triggered refresh, last
+The actual successful timestamp, five-minute request-triggered refresh, last
 good snapshot on failure and worker-local rollback guards remain. The sitemap
 now reads at request time. The protected revalidation endpoint marks the
 shared snapshot stale rather than expiring each route, so a failed background
 refresh can retain the previous version. A cold worker with no usable cached
-snapshot cannot serve data during an outage. Expect changes in roughly 1–2 minutes under active
+snapshot cannot serve data during an outage. Expect changes in about five minutes under active
 traffic, plus export time. Previously public data may persist until a new
 snapshot is accepted. Cross-instance races, copies already delivered to a
 browser, and search-engine archives cannot be globally revoked.

@@ -5,9 +5,9 @@ test("successful production snapshots remain reconciled across three cache inter
 }) => {
   test.skip(
     !process.env.ENPANI_CACHE_CYCLES,
-    "Opt-in, three-minute production-cache observation.",
+    "Opt-in, three five-minute production-cache observations.",
   );
-  test.setTimeout(240000);
+  test.setTimeout(1_000_000);
   const paths = [
     "the-art-of-spiritual-growth-je0cdq",
     "the-art-of-making-good-things-happen-1tbuoar",
@@ -16,7 +16,7 @@ test("successful production snapshots remain reconciled across three cache inter
     (await page.request.get("/api/library-status")).json();
   let previous = await status();
   for (let cycle = 1; cycle <= 3; cycle++) {
-    await page.waitForTimeout(60000);
+    await page.waitForTimeout(300_000);
     await status(); // Stale-while-revalidate: initiate regeneration, don't assume it finished.
     await expect
       .poll(async () => (await status()).syncedAt, {
@@ -53,11 +53,13 @@ test("successful production snapshots remain reconciled across three cache inter
       }
     }
     await page.goto("/new-arrivals");
-    await expect(page.locator(".audio-number").first()).toHaveText(
-      "Enpani #4011",
+    const numbers = (await page.locator(".audio-number").allTextContents()).map(
+      (label) => Number(label.match(/#(\d+)/)?.[1]),
     );
+    expect(new Set(numbers).size).toBe(20);
+    expect(numbers).toEqual([...numbers].sort((a, b) => b - a));
     console.info(
-      `Cache cycle ${cycle}: ${current.syncedAt}; revision ${current.revision}; affected parts 11/7/8, #3997 present, latest #4011.`,
+      `Cache cycle ${cycle}: ${current.syncedAt}; revision ${current.revision}; affected parts 11/7/8, #3997 present, latest #${numbers[0]}.`,
     );
     previous = current;
   }

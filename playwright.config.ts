@@ -61,7 +61,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run dev",
+    command: process.env.ENPANI_E2E_PRODUCTION
+      ? "npm start -- --hostname 127.0.0.1"
+      : "npm run dev",
     url: "http://127.0.0.1:3000",
     reuseExistingServer: !process.env.CI,
   },

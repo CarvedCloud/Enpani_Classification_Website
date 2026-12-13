@@ -63,12 +63,18 @@ export function parseLibraryWorkbook(bytes: Uint8Array): {
         if (column > 1024) throw new Error("Unexpected workbook column.");
         while (result.length <= column) result.push("");
         const value = text(c.v);
+        const heading = rows[0]?.[column]?.trim().toLowerCase();
+        const preserveReference =
+          name === "Main Table"
+            ? heading === "special category" || heading === "special reference"
+            : heading === "media subgroup" || heading === "media subrgroup";
         result[column] =
           c["@_t"] === "s"
             ? (strings[Number(c.v)] ?? "")
             : c["@_t"] === "inlineStr"
               ? richText(c.is)
-              : (!c["@_t"] || c["@_t"] === "n") &&
+              : !preserveReference &&
+                  (!c["@_t"] || c["@_t"] === "n") &&
                   value !== "" &&
                   Number.isFinite(Number(value))
                 ? String(Number(value))

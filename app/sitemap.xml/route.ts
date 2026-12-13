@@ -3,6 +3,7 @@ import { renderSitemapXml, type SitemapEntry } from "@/lib/seo/metadata-routes";
 import { absoluteSiteUrl } from "@/lib/site-config";
 import { buildPrimaryTaxonomy } from "@/lib/taxonomy/primary-taxonomy";
 import { isReadable } from "@/lib/reading/written-content";
+import { mediaHref } from "@/lib/videos/sheet-media";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,11 @@ export async function GET() {
     });
   }
 
-  const { audios: catalogue, collections } = await liveLibraryRepository.get();
+  const {
+    audios: catalogue,
+    collections,
+    media,
+  } = await liveLibraryRepository.get();
   const categories = buildPrimaryTaxonomy(catalogue);
   const entries: SitemapEntry[] = [
     { url: homeUrl, changeFrequency: "weekly", priority: 1 },
@@ -54,6 +59,13 @@ export async function GET() {
       changeFrequency: "weekly",
       priority: 0.7,
     },
+    ...(media?.groups ?? []).flatMap((group) =>
+      [group, ...group.subgroups].map((item) => ({
+        url: absoluteSiteUrl(mediaHref(group, item))!,
+        changeFrequency: "weekly" as const,
+        priority: 0.6,
+      })),
+    ),
     ...catalogue.map((audio) => ({
       url: absoluteSiteUrl(`/audio/${audio.slug}`)!,
       changeFrequency: "monthly" as const,

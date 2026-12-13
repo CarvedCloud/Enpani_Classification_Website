@@ -42,6 +42,7 @@ function workbook() {
   if (stage === "fail")
     return new Response("Test source failure", { status: 503 });
   const changed = stage === "publish";
+  const modern = process.env.ENPANI_MEDIA_FIXTURE === "1";
   const audios = [
     {
       A: "EnPani #",
@@ -144,6 +145,81 @@ function workbook() {
     { AI: "Empty hidden fixture (hidden)", AJ: "1. Planned" },
   ];
   if (changed) headings[2].BB = "Festival (featured)";
+  if (modern) {
+    Object.assign(audios[0], { K: "Special Category", L: "Special Reference" });
+    Object.assign(audios[1], {
+      K: "Festival (hidden), Evenings",
+      L: "Festival: 4.10, 4.10; Evenings: 09",
+    });
+    Object.assign(audios[2], { K: "Festival", L: "4.10, Third" });
+    Object.assign(audios[3], { K: "Festival, Archive", L: "Third" });
+    if (changed)
+      audios.push({
+        A: "4018",
+        B: "Newly mapped fixture episode",
+        C: "Dharma",
+        D: "Practice",
+        K: "Festival",
+        L: "Third",
+      });
+    for (const heading of headings) {
+      for (const field of ["AY", "AZ", "BA", "BB", "BC"]) delete heading[field];
+    }
+    Object.assign(headings[0], {
+      AY: "Media Description",
+      AZ: "Media Links",
+      BA: "Media Thumbnail",
+      BB: "Media Group",
+      BC: "Media Subgroup",
+      BD: "Related Content Link",
+    });
+    Object.assign(headings[1], {
+      AY: "Fixture introduction (Subtitle) [About this video]",
+      AZ: "https://youtu.be/AAAAAAAAAAA",
+      BB: "Guide",
+      BC: "Library Introduction",
+    });
+    const first = {
+      AY: "First festival (Two formats) [First-public fixture description]",
+      AZ: "https://media.example.org/one.png, https://www.youtube.com/shorts/CCCCCCCCCCC\nhttps://www.instagram.com/reel/AbC123/\nhttps://media.example.org/two.png\nhttps://media.example.org/open",
+      BA: "https://media.example.org/broken.png",
+      BB: "Festival",
+      BC: "4.10" + (changed ? "" : " (featured)"),
+      BD: "/categories, /about, javascript:noop, /private-preview",
+    };
+    const second = {
+      AY: "Secret part title",
+      AZ: "https://media.example.org/secret.mp4",
+      BB: "Festival",
+      BC: "Second (hidden)",
+    };
+    const third = {
+      AY: "Third festival" + (changed ? " [Updated description]" : ""),
+      AZ: "https://media.example.org/clip.mp4",
+      BB: "Festival",
+      BC: changed ? "Third (featured)" : "Third",
+    };
+    headings.push(
+      ...(changed ? [third, second, first] : [first, second, third]),
+      {
+        AY: "Unpublished root",
+        AZ: "https://media.example.org/top-secret.png",
+        BB: "Archive (hidden)",
+        BC: "Secret Topic (featured)",
+      },
+      {
+        AY: "Solo video",
+        AZ: "https://youtu.be/DDDDDDDDDDD",
+        BB: "Solo Series (featured)",
+      },
+      {
+        AY: "Evening fixture",
+        AZ: "https://media.example.org/one.png",
+        BB: "Evenings",
+        BC: "09",
+      },
+    );
+  }
   return new Response(
     zipSync({
       "xl/workbook.xml": strToU8(

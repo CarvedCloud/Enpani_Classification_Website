@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { liveLibraryRepository } from "@/lib/data/live-library-repository";
 import { introductionVideo } from "@/lib/videos/sheet-videos";
 import { VideoGallery } from "@/components/videos/video-gallery";
+import { MediaAssets } from "@/components/videos/media-directory";
+import { mediaIntroduction } from "@/lib/videos/sheet-media";
 
 export const metadata: Metadata = {
   title: "About EnPani",
@@ -10,8 +12,11 @@ export const metadata: Metadata = {
 };
 
 export default async function AboutPage() {
-  const { videos = [] } = await liveLibraryRepository.get();
-  const introduction = introductionVideo(videos);
+  const { videos = [], media } = await liveLibraryRepository.get();
+  const introduction = media?.modern ? undefined : introductionVideo(videos);
+  const mediaIntro = media?.modern
+    ? mediaIntroduction(media.groups)
+    : undefined;
   return (
     <main id="main-content" className="about-page catalogue-page">
       <header className="catalogue-hero">
@@ -21,7 +26,7 @@ export default async function AboutPage() {
         </p>
       </header>
 
-      {introduction && (
+      {(introduction || mediaIntro) && (
         <section
           className="video-directory-section about-introduction"
           aria-labelledby="about-library-video"
@@ -29,7 +34,11 @@ export default async function AboutPage() {
           <h2 id="about-library-video" className="section-heading">
             Library Introduction
           </h2>
-          <VideoGallery videos={[introduction]} />
+          {mediaIntro ? (
+            <MediaAssets item={mediaIntro} />
+          ) : (
+            introduction && <VideoGallery videos={[introduction]} />
+          )}
         </section>
       )}
 

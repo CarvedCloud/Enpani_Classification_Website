@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import type { Collection } from "@/lib/domain/collection";
 import { journeyBadge } from "@/lib/collections/journey-status";
+import { JourneyStatusMarker } from "./journey-status-marker";
 
 export function CollectionCard({
   collection,
@@ -26,7 +27,7 @@ export function CollectionCard({
         ✦
       </span>
       <span className="collection-card-kicker">Curated journey</span>
-      {badge ? <span className="journey-new-badge">{badge}</span> : null}
+      <JourneyStatusMarker label={badge} />
       <span className="collection-card-title">{collection.name}</span>
       {collection.subtitle ? (
         <span className="collection-subtitle">{collection.subtitle}</span>

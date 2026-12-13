@@ -295,6 +295,114 @@ input {
   text-underline-offset: 0.18em;
 }
 
+.single-media-grid {
+  grid-template-columns: minmax(0, 25rem);
+}
+
+.media-directory-card {
+  text-decoration: none;
+}
+
+.media-directory-card:hover h3,
+.media-series-list a:hover,
+.media-pagination a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.media-static-thumb {
+  cursor: inherit;
+}
+
+.media-artwork-fallback {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  grid-area: 1 / 1;
+  place-items: center;
+  background: radial-gradient(ellipse, #92543c, var(--enpani-maroon));
+  color: var(--enpani-gold-soft);
+  font-size: 2.2rem;
+}
+
+.media-series-list {
+  display: grid;
+  gap: 0.65rem;
+  padding-inline-start: 1.4rem;
+  overflow-wrap: anywhere;
+}
+
+.media-series-list a,
+.media-related-links a,
+.media-pagination a {
+  color: var(--enpani-maroon);
+}
+
+.media-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.4rem;
+  margin-top: 2rem;
+}
+
+.media-pagination a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-weight: 700;
+}
+
+.media-description {
+  white-space: pre-wrap;
+}
+
+.media-dialog[data-maximized="true"] {
+  width: calc(100% - 1rem);
+  max-height: calc(100dvh - 1rem);
+}
+
+.media-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.media-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: min(65dvh, 42rem);
+  margin: 0.8rem auto;
+  object-fit: contain;
+}
+
+.media-dialog[data-maximized="true"] .media-stage img {
+  max-height: 78dvh;
+}
+
+.media-dialog .media-stage iframe:not(.portrait-player) {
+  width: min(100%, 115dvh);
+}
+
+.media-dialog[data-maximized="true"] .media-stage iframe:not(.portrait-player) {
+  width: min(100%, 135dvh);
+  max-height: 76dvh;
+}
+
+.media-dialog[data-maximized="true"] .media-stage .portrait-player {
+  width: min(100%, 43dvh);
+  max-height: 77dvh;
+}
+
+.media-stage:fullscreen {
+  display: grid;
+  place-items: center;
+  background: #221a1a;
+}
+
+.media-dialog .media-stage:fullscreen :is(img, video, iframe) {
+  max-height: 100dvh;
+}
+
 .library-video-group {
   color: var(--enpani-gold);
   font-size: 0.85rem;
@@ -375,16 +483,14 @@ input {
   border-bottom: 1px solid var(--enpani-border);
 }
 
-.preview-toolbar summary {
-  color: var(--enpani-maroon);
-  font-weight: 700;
+.preview-menu {
+  padding: 0.6rem;
+  gap: 0.3rem;
+  text-align: left;
 }
 
-.preview-toolbar nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3rem;
+.preview-menu :is(a, button) {
+  text-align: left;
 }
 
 .preview-pending {
@@ -399,19 +505,28 @@ input {
 
 /* All library menus share native, bounded scrolling and the existing palette. */
 .library-menu {
-  position: static;
+  position: relative;
 }
-.library-menu::after {
+.category-menu.library-menu[data-open="true"]::after {
   display: none;
 }
 .category-mega-menu.library-mega-menu {
   top: 100%;
-  right: clamp(1.25rem, 4vw, 3rem);
-  left: auto;
+  left: var(--menu-offset, 0px);
+  max-height: var(--menu-height, calc(100svh - 8rem));
 }
 .library-mega-menu.single-panel {
-  width: min(30rem, calc(100vw - 2.5rem));
+  width: min(23rem, calc(100vw - 1.5rem));
   grid-template-columns: minmax(0, 1fr);
+}
+.library-mega-menu.preview-menu {
+  width: min(19rem, calc(100vw - 1.5rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+}
+.library-mega-menu :is(.category-menu-main, .category-menu-subcategories) {
+  max-height: min(25rem, var(--menu-height, calc(100svh - 8rem)));
 }
 .library-mega-menu.single-panel .category-menu-main {
   border-right: 0;
@@ -420,7 +535,7 @@ input {
   overflow-wrap: anywhere;
   gap: 0.5rem;
 }
-.library-mega-menu .journey-new-badge {
+.library-mega-menu :is(.journey-new-badge, .journey-status-text) {
   flex-shrink: 0;
 }
 .drawer-overlay {
@@ -703,6 +818,11 @@ summary:focus-visible {
   content: "";
 }
 
+.library-menu[data-open="true"] > .category-menu-trigger {
+  color: var(--enpani-maroon);
+  background: var(--enpani-gold-soft);
+  border-radius: 0.3rem;
+}
 .nav-pending {
   cursor: not-allowed;
   opacity: 0.52;
@@ -1835,6 +1955,19 @@ summary:focus-visible {
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.06em;
+}
+.journey-status-text {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.045em;
+  color: var(--enpani-muted);
+}
+.journey-status-text[data-journey-status="progress"] {
+  color: var(--enpani-gold);
+}
+.drawer-item .journey-status-text {
+  margin-inline-start: 0.4rem;
 }
 .new-journeys-section {
   max-width: 90rem;

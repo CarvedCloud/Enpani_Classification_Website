@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAudioPlayer } from "@/components/audio/audio-player-provider";
+import { useAnchoredMenu } from "@/components/layout/anchored-menu";
 import {
   useEffect,
   useId,
@@ -125,6 +126,9 @@ export function PreviewToolbar({ expiresAt }: { expiresAt: number }) {
   const router = useRouter();
   const { clearPreviewPlayback } = useAudioPlayer();
   const clearPlayback = useRef(clearPreviewPlayback);
+  const { anchor, panel, open, show, close } =
+    useAnchoredMenu("private-preview");
+  const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     clearPlayback.current = clearPreviewPlayback;
   }, [clearPreviewPlayback]);
@@ -173,21 +177,58 @@ export function PreviewToolbar({ expiresAt }: { expiresAt: number }) {
   return (
     <div className="preview-toolbar">
       <span className="journey-new-badge">Preview Mode</span>
-      <details>
-        <summary>Private Preview</summary>
-        <nav aria-label="Private Preview">
-          <Link href="/private-preview#hidden-journeys" prefetch={false}>
-            Hidden Curated Journeys
-          </Link>
-          <Link href="/private-preview#hidden-videos" prefetch={false}>
-            Hidden Videos
-          </Link>
-          <button type="button" onClick={exit}>
-            Exit Preview
-          </button>
-          {error && <p role="alert">{error}</p>}
-        </nav>
-      </details>
+      <div
+        ref={anchor}
+        className="category-menu library-menu"
+        data-open={open}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) close();
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !open) return;
+          event.preventDefault();
+          close();
+          trigger.current?.focus();
+        }}
+      >
+        <button
+          ref={trigger}
+          className="nav-link category-menu-trigger"
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? "preview-menu" : undefined}
+          onClick={open ? close : show}
+        >
+          Private Preview <span aria-hidden="true">⌄</span>
+        </button>
+        {open && (
+          <nav
+            ref={panel}
+            id="preview-menu"
+            className="category-mega-menu library-mega-menu single-panel preview-menu"
+            aria-label="Private Preview"
+          >
+            <Link
+              href="/private-preview#hidden-journeys"
+              prefetch={false}
+              onClick={close}
+            >
+              Hidden Curated Journeys
+            </Link>
+            <Link
+              href="/private-preview#hidden-videos"
+              prefetch={false}
+              onClick={close}
+            >
+              Hidden Videos
+            </Link>
+            <button type="button" onClick={exit}>
+              Exit Preview
+            </button>
+            {error && <p role="alert">{error}</p>}
+          </nav>
+        )}
+      </div>
     </div>
   );
 }

@@ -8,11 +8,20 @@ import {
 import { takeStatusFlags } from "@/lib/collections/status-flags";
 import { httpsUrl, type SheetVideo } from "@/lib/videos/sheet-videos";
 import { siteUrl } from "@/lib/site-config";
+import {
+  locateMedia,
+  mediaHref,
+  publicMediaGroups,
+  type MediaGroup,
+  type SheetMedia,
+} from "@/lib/videos/sheet-media";
 
 export function safeRelatedLink(
   value: string | undefined,
   visible: readonly Collection[],
   hidden: readonly Collection[] = [],
+  media: readonly MediaGroup[] = [],
+  preview = false,
 ) {
   if (!value || /[\\\u0000-\u0020\u007f]/.test(value)) return;
   const origin = "https://enpani-classification-website.vercel.app";
@@ -27,6 +36,17 @@ export function safeRelatedLink(
     path = decodeURIComponent(url.pathname);
   } catch {
     return;
+  }
+  const mediaPath = path.match(
+    /^\/watch-discover\/([^/%\\]+)(?:\/([^/%\\]+))?\/?$/,
+  );
+  if (mediaPath) {
+    const match = locateMedia(media, mediaPath[1]!, mediaPath[2]);
+    if (!match) return;
+    const previewLink = preview && (match.group.hidden || match.item.hidden);
+    return (
+      mediaHref(match.group, match.item, previewLink) + url.search + url.hash
+    );
   }
   if (
     !/^\/(?:collections|categories|audio|read-reflect|search|new-arrivals|watch-discover|about)(?:\/[^/%\\]+)?\/?$/.test(
@@ -53,10 +73,12 @@ export function publicLibraryProjection<
   audios: PublicAudio[];
   featuredAudios: F[];
   videos: SheetVideo[];
+  media?: SheetMedia;
 }) {
   const collections = data.collections.filter((c) => c.status !== "hidden");
   const hidden = data.collections.filter((c) => c.status === "hidden");
   const keys = new Set(hidden.map((c) => collectionMatchingKey(c.name)));
+  const media = data.media ? publicMediaGroups(data.media.groups) : [];
   const stripHidden = (audio: PublicAudio): PublicAudio =>
     audio.collectionMemberships?.length
       ? {
@@ -85,11 +107,34 @@ export function publicLibraryProjection<
       ...f,
       audio: stripHidden(f.audio),
     })),
+    media: data.media && {
+      modern: data.media.modern,
+      groups: sanitizeMediaLinks(media, (link) =>
+        safeRelatedLink(link, collections, hidden, media),
+      ),
+    },
     videos: data.videos
       .filter((v) => !v.hidden)
       .map((v) => ({
         ...v,
-        related: safeRelatedLink(v.related, collections, hidden),
+        related: safeRelatedLink(v.related, collections, hidden, media),
       })),
   };
+}
+
+export function sanitizeMediaLinks(
+  groups: readonly MediaGroup[],
+  safe: (link: string) => string | undefined,
+) {
+  const related = (links: string[]) => [
+    ...new Set(links.flatMap((link) => safe(link) ?? [])),
+  ];
+  return groups.map((group) => ({
+    ...group,
+    related: related(group.related),
+    subgroups: group.subgroups.map((item) => ({
+      ...item,
+      related: related(item.related),
+    })),
+  }));
 }

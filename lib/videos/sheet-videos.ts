@@ -83,13 +83,17 @@ const mediaColumns = [
 const groupKey = (value: string) =>
   value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 
-export function readSheetVideos(values: GoogleSheetValues): SheetVideo[] {
-  const [header = [], ...rows] = values;
-  const fixedStart = 50; // AY. Never confuse AZ with the existing featured-audio Video Link.
+export const sheetMediaStart = 50; // AY. AZ is not the featured-audio Video Link.
+
+export function readMediaHeadings(
+  values: GoogleSheetValues,
+  warn = console.warn,
+) {
+  const [header = []] = values;
   const actual = Array.from({ length: 6 }, (_, i) =>
-    groupKey(String(header[fixedStart + i] ?? "")),
+    groupKey(String(header[sheetMediaStart + i] ?? "")),
   );
-  if (actual.every((v) => !v)) return []; // older snapshots and fixtures
+  if (actual.every((v) => !v)) return;
   const validCore = mediaColumns.every(
     (heading, i) =>
       actual[i] === groupKey(heading) || actual[i] === groupKey(columns[i]!),
@@ -104,15 +108,24 @@ export function readSheetVideos(values: GoogleSheetValues): SheetVideo[] {
     !validCore ||
     (actual[4] && !hasSubgroup && actual[4] !== relatedHeader)
   ) {
-    console.warn(
+    warn(
       "[enpani-sync] Unrecognized AY–BD media headings; omitting ambiguous media without blocking catalogue import.",
     );
-    return [];
+    return;
   }
   if (actual[4] === "media subrgroup")
-    console.warn(
+    warn(
       "[enpani-sync] BC is spelled Media Subrgroup; recognized as Media Subgroup.",
     );
+  return { hasSubgroup, relatedIndex };
+}
+
+export function readSheetVideos(values: GoogleSheetValues): SheetVideo[] {
+  const layout = readMediaHeadings(values);
+  if (!layout) return [];
+  const { hasSubgroup, relatedIndex } = layout;
+  const rows = values.slice(1);
+  const fixedStart = sheetMediaStart;
   const statuses = rows.map((row) =>
     takeStatusFlags(String(row[fixedStart + 3] ?? ""), ["hidden", "featured"]),
   );
