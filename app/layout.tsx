@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { liveLibraryRepository } from "@/lib/data/live-library-repository";
 import { siteMetadata } from "@/lib/site-config";
 import { buildLibraryNavigation } from "@/lib/navigation/library-navigation";
+import { librarySyncWarning } from "@/lib/data/google/live-enpani-library";
 import { LibraryRefresh } from "@/components/layout/library-refresh";
 import { previewSession } from "@/lib/preview/access";
 import { PreviewToolbar } from "@/components/preview/preview-access";
@@ -26,6 +27,7 @@ export default async function RootLayout({
     previewSession(),
   ]);
   const navigation = buildLibraryNavigation(library);
+  const syncWarning = librarySyncWarning(library.syncedAt);
 
   return (
     <html lang="en" data-scroll-behavior="smooth">
@@ -37,13 +39,14 @@ export default async function RootLayout({
           <LibraryRefresh
             revision={library.revision}
             syncedAt={library.syncedAt}
+            syncWarning={syncWarning}
           />
           <SiteHeader items={navigation} />
           {preview && (
             <PreviewToolbar key={preview.id} expiresAt={preview.expiresAt} />
           )}
           {children}
-          <SiteFooter syncedAt={library.syncedAt} />
+          <SiteFooter syncedAt={library.syncedAt} syncWarning={syncWarning} />
         </AudioPlayerProvider>
       </body>
     </html>

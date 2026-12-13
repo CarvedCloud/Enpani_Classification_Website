@@ -6,9 +6,11 @@ import { useRouter } from "next/navigation";
 export function LibraryRefresh({
   revision,
   syncedAt,
+  syncWarning = null,
 }: {
   revision: string;
   syncedAt: string;
+  syncWarning?: string | null;
 }) {
   const router = useRouter();
   useEffect(() => {
@@ -35,7 +37,9 @@ export function LibraryRefresh({
           if (
             !stopped &&
             status.revision &&
-            (status.revision !== revision || status.syncedAt > syncedAt)
+            (status.syncedAt > syncedAt ||
+              (status.syncedAt === syncedAt &&
+                (status.syncWarning ?? null) !== syncWarning))
           )
             router.refresh();
         }
@@ -53,6 +57,6 @@ export function LibraryRefresh({
       clearInterval(interval);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [revision, syncedAt, router]);
+  }, [revision, syncedAt, syncWarning, router]);
   return null;
 }

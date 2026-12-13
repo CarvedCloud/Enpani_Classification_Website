@@ -74,32 +74,91 @@ const columns = [
   "Video Group",
   "Related Content Link",
 ];
+const mediaColumns = [
+  "Media Description",
+  "Media Links",
+  "Media Thumbnail",
+  "Media Group",
+];
 const groupKey = (value: string) =>
   value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 
 export function readSheetVideos(values: GoogleSheetValues): SheetVideo[] {
   const [header = [], ...rows] = values;
   const fixedStart = 50; // AY. Never confuse AZ with the existing featured-audio Video Link.
-  const actual = columns.map((_, i) =>
+  const actual = Array.from({ length: 6 }, (_, i) =>
     groupKey(String(header[fixedStart + i] ?? "")),
   );
   if (actual.every((v) => !v)) return []; // older snapshots and fixtures
-  if (!columns.every((heading, i) => groupKey(heading) === actual[i]))
-    throw new Error(
-      "Unexpected AY–BC video headings; keeping the previous snapshot.",
+  const validCore = mediaColumns.every(
+    (heading, i) =>
+      actual[i] === groupKey(heading) || actual[i] === groupKey(columns[i]!),
+  );
+  const hasSubgroup = ["media subgroup", "media subrgroup"].includes(
+    actual[4]!,
+  );
+  const relatedHeader = groupKey(columns[4]!);
+  const relatedIndex =
+    actual[5] === relatedHeader ? 5 : actual[4] === relatedHeader ? 4 : -1;
+  if (
+    !validCore ||
+    (actual[4] && !hasSubgroup && actual[4] !== relatedHeader)
+  ) {
+    console.warn(
+      "[enpani-sync] Unrecognized AY–BD media headings; omitting ambiguous media without blocking catalogue import.",
     );
+    return [];
+  }
+  if (actual[4] === "media subrgroup")
+    console.warn(
+      "[enpani-sync] BC is spelled Media Subrgroup; recognized as Media Subgroup.",
+    );
+  const statuses = rows.map((row) =>
+    takeStatusFlags(String(row[fixedStart + 3] ?? ""), ["hidden", "featured"]),
+  );
+  const groups = new Map<string, Set<string>>();
+  if (hasSubgroup)
+    for (const status of statuses) {
+      if (!status.text) continue;
+      const key = groupKey(status.text);
+      const states = groups.get(key) ?? new Set<string>();
+      states.add(
+        status.issue || status.flags.has("hidden")
+          ? "hidden"
+          : status.flags.has("featured")
+            ? "featured"
+            : "regular",
+      );
+      groups.set(key, states);
+    }
+  if ([...groups.values()].some((states) => states.size > 1))
+    console.warn(
+      "[enpani-sync] Inconsistent media group flags; affected groups withheld.",
+    );
+  const hiddenSubgroups = new Set(
+    rows.flatMap((row, i) => {
+      if (!hasSubgroup) return [];
+      const subgroup = takeStatusFlags(String(row[fixedStart + 4] ?? ""), [
+        "hidden",
+        "featured",
+      ]);
+      return subgroup.issue || subgroup.flags.has("hidden")
+        ? [groupKey(statuses[i]!.text) + "\0" + groupKey(subgroup.text)]
+        : [];
+    }),
+  );
   return rows.flatMap((row, index) => {
-    const [detail, link, thumb, grouping, related] = columns.map((_, i) =>
+    const [detail, link, thumb, grouping] = mediaColumns.map((_, i) =>
       String(row[fixedStart + i] ?? "").trim(),
     );
+    const related =
+      relatedIndex >= 0
+        ? String(row[fixedStart + relatedIndex] ?? "").trim()
+        : "";
     if (!detail || !link || !grouping) return [];
     const video = videoSource(link);
     if (!video) return [];
-    const {
-      text: group,
-      flags,
-      issue,
-    } = takeStatusFlags(grouping, ["hidden", "featured"]);
+    const { text: group, flags, issue } = statuses[index]!;
     if (issue)
       console.warn(
         "[enpani-sync] Video status conflict or malformed flag at Group Headings row",
@@ -108,7 +167,16 @@ export function readSheetVideos(values: GoogleSheetValues): SheetVideo[] {
     if (!group) return [];
     const [heading, description] = takeTrailingGroup(detail, "[", "]");
     const [title, subtitle] = takeTrailingGroup(heading, "(", ")");
-    const hidden = issue || flags.has("hidden");
+    const subgroup = takeStatusFlags(String(row[fixedStart + 4] ?? ""), [
+      "hidden",
+      "featured",
+    ]);
+    const groupStates = groups.get(groupKey(group));
+    const hidden =
+      issue ||
+      flags.has("hidden") ||
+      (groupStates?.size ?? 0) > 1 ||
+      hiddenSubgroups.has(groupKey(group) + "\0" + groupKey(subgroup.text));
     return [
       {
         id: "video-" + nameHash(detail + "\0" + video.url) + "-" + (index + 2),
@@ -120,7 +188,10 @@ export function readSheetVideos(values: GoogleSheetValues): SheetVideo[] {
         group,
         groupKey: groupKey(group),
         hidden,
-        featured: !hidden && flags.has("featured"),
+        featured:
+          !hidden &&
+          (flags.has("featured") ||
+            (hasSubgroup && subgroup.flags.has("featured"))),
         related: related || undefined,
       },
     ];

@@ -2,6 +2,7 @@ import { CollectionCard } from "@/components/collections/collection-card";
 import { VideoGallery } from "@/components/videos/video-gallery";
 import { previewLibrary } from "@/lib/preview/access";
 import { groupVideos } from "@/lib/videos/sheet-videos";
+import { SyncNow } from "@/components/preview/sync-now";
 
 export default async function PreviewPage() {
   const { collections, videos } = await previewLibrary();
@@ -14,6 +15,7 @@ export default async function PreviewPage() {
           worksheet or publish content.
         </p>
       </header>
+      <SyncNow />
       <section
         id="hidden-journeys"
         className="video-directory-section"

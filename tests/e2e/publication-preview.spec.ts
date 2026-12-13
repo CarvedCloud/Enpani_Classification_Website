@@ -79,7 +79,10 @@ test("successfully synchronised releases update pages and sitemap; failed import
     await writeFile(file!, "fail");
     await requestRefresh();
     expect((await request.get(journeyPath)).status()).toBe(200);
-    expect(await getStatus()).toEqual(publicStatus);
+    expect(await getStatus()).toMatchObject({
+      revision: publicStatus.revision,
+      syncedAt: publicStatus.syncedAt,
+    });
   } finally {
     await writeFile(file!, "");
     await requestRefresh();

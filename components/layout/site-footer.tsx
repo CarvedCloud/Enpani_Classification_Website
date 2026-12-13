@@ -1,4 +1,10 @@
-export function SiteFooter({ syncedAt }: { syncedAt?: string }) {
+export function SiteFooter({
+  syncedAt,
+  syncWarning,
+}: {
+  syncedAt?: string;
+  syncWarning?: string | null;
+}) {
   return (
     <footer className="site-footer">
       <div className="footer-inner">
@@ -21,6 +27,11 @@ export function SiteFooter({ syncedAt }: { syncedAt?: string }) {
               </time>
             </p>
           ) : null}
+          {syncWarning && (
+            <p className="last-synced" role="status">
+              {syncWarning}
+            </p>
+          )}
         </div>
         <div className="footer-notices">
           <p>

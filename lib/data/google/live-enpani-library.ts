@@ -1,8 +1,9 @@
 import "server-only";
 
-import { unstable_cache } from "next/cache";
+import { revalidateTag, unstable_cache } from "next/cache";
 import { cache } from "react";
 import { createHash } from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { parseLibraryWorkbook } from "./library-workbook";
 import {
   createSnapshotLoader,
@@ -23,7 +24,9 @@ import { readSheetVideos, type SheetVideo } from "@/lib/videos/sheet-videos";
 import { publicLibraryProjection } from "./publication";
 
 export const LIVE_LIBRARY_CACHE_TAG = "enpani-live-library";
-export const LIVE_LIBRARY_REVALIDATE_SECONDS = 60;
+export const LIVE_LIBRARY_REVALIDATE_SECONDS = 300;
+const preparedSnapshot = new AsyncLocalStorage<string>();
+let lastFailedAt = 0;
 
 export type TaxonomyOrdering = {
   mainCategories: string[];
@@ -301,6 +304,7 @@ const loadLiveLibraryContent = createSnapshotLoader(async () => {
     });
     return packed;
   } catch (error) {
+    lastFailedAt = Date.now();
     // Throwing preserves Next's last successful persistent cache entry. Never
     // return a static CSV, empty catalogue, or a partially refreshed worksheet.
     console.error(
@@ -312,9 +316,9 @@ const loadLiveLibraryContent = createSnapshotLoader(async () => {
 });
 
 const getCachedLiveLibraryContent = unstable_cache(
-  loadLiveLibraryContent,
+  async () => preparedSnapshot.getStore() ?? loadLiveLibraryContent(),
   [
-    "enpani-server-library-v5-publication",
+    "enpani-server-library-v6-sync-recovery",
     publicEnpaniSheetConfiguration.spreadsheetId,
   ],
   {
@@ -364,3 +368,40 @@ export const getLiveEnpaniLibraryContent = cache(
     return publicProjections.get(snapshot)!;
   },
 );
+
+export function librarySyncWarning(syncedAt: string) {
+  const timestamp = Date.parse(syncedAt);
+  if (lastFailedAt > timestamp)
+    return "The last sync attempt failed. Showing the last successful update.";
+  if (Date.now() - timestamp > (LIVE_LIBRARY_REVALIDATE_SECONDS + 120) * 1000)
+    return "The next sync is delayed. Showing the last successful update.";
+  return null;
+}
+
+const MANUAL_COOLDOWN_MS = 60_000;
+let manualPending: Promise<{ syncedAt: string; revision: string }> | undefined;
+let nextManualSync = 0;
+
+export function syncLibraryNow() {
+  if (manualPending || Date.now() < nextManualSync) return undefined;
+  nextManualSync = Date.now() + MANUAL_COOLDOWN_MS;
+  const run = async () => {
+    // Keep the previous Data Cache entry untouched if fetching or validation fails.
+    const packed = await loadLiveLibraryContent();
+    const candidate = unpackSnapshot<EditorialLibraryContent>(packed);
+    revalidateTag(LIVE_LIBRARY_CACHE_TAG, "max");
+    const written = await preparedSnapshot.run(
+      packed,
+      getCachedLiveLibraryContent,
+    );
+    if (written !== packed)
+      throw new Error(
+        "The new workbook could not be accepted by the shared cache.",
+      );
+    return { syncedAt: candidate.syncedAt, revision: candidate.revision };
+  };
+  manualPending = run().finally(() => {
+    manualPending = undefined;
+  });
+  return manualPending;
+}
