@@ -149,10 +149,14 @@ function workbook() {
     Object.assign(audios[0], { K: "Special Category", L: "Special Reference" });
     Object.assign(audios[1], {
       K: "Festival (hidden), Evenings",
-      L: "Festival: 4.10, 4.10; Evenings: 09",
+      L: "Festival: 4.10, 4.10 (primary); Evenings: 09",
     });
     Object.assign(audios[2], { K: "Festival", L: "4.10, Third" });
     Object.assign(audios[3], { K: "Festival, Archive", L: "Third" });
+    Object.assign(audios[4], {
+      K: "Margazhi with Andal",
+      L: "Thiruppavai 01 (primary), Thiruppavai 02",
+    });
     if (changed)
       audios.push({
         A: "4018",
@@ -184,8 +188,8 @@ function workbook() {
       AZ: "https://media.example.org/one.png, https://www.youtube.com/shorts/CCCCCCCCCCC\nhttps://www.instagram.com/reel/AbC123/\nhttps://media.example.org/two.png\nhttps://media.example.org/open",
       BA: "https://media.example.org/broken.png",
       BB: "Festival",
-      BC: "4.10" + (changed ? "" : " (featured)"),
-      BD: "/categories, /about, javascript:noop, /private-preview",
+      BC: "4.10 (sequential)" + (changed ? "" : " (featured)"),
+      BD: "Category: Dharma\nSubcategory: Dharma > Practice\njavascript:noop\n/private-preview",
     };
     const second = {
       AY: "Secret part title",
@@ -201,6 +205,19 @@ function workbook() {
     };
     headings.push(
       ...(changed ? [third, second, first] : [first, second, third]),
+      {
+        AY:
+          "Festival welcome" +
+          (changed ? " (introductory)" : " (featured) (introductory)"),
+        AZ: "https://youtu.be/EEEEEEEEEEE",
+        BB: "Festival",
+      },
+      {
+        AY: "Forbidden media fixture (featured) (hidden)",
+        AZ: "https://media.example.org/forbidden.png",
+        BB: "Festival",
+        BC: first.BC,
+      },
       {
         AY: "Unpublished root",
         AZ: "https://media.example.org/top-secret.png",
@@ -218,6 +235,19 @@ function workbook() {
         BB: "Evenings",
         BC: "09",
       },
+      {
+        AY: "Introduction fixture (introductory)",
+        AZ: "https://youtu.be/FFFFFFFFFFF",
+        BB: "Margazhi with Andal",
+      },
+      {
+        AY: "Traditions fixture [A thematic summary]",
+        AZ: "https://media.example.org/one.png",
+        BB: "Margazhi with Andal",
+        BC: "Traditions",
+      },
+      { BB: "Margazhi with Andal", BC: "Thiruppavai 01 (sequential)" },
+      { BB: "Margazhi with Andal", BC: "Thiruppavai 02 (hidden) (sequential)" },
     );
   }
   return new Response(

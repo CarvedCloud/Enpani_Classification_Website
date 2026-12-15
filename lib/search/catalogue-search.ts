@@ -4,6 +4,7 @@ import type { PublicAudio } from "@/lib/domain/audio";
 export type SearchFacetOptions = {
   mainCategories: string[];
   subcategories: string[];
+  subcategoriesByMainCategory: Record<string, string[]>;
 };
 
 export type ResolvedSearchQuery = Pick<
@@ -13,6 +14,16 @@ export type ResolvedSearchQuery = Pick<
   query: string;
   sort: "relevance" | "title-asc";
 };
+
+export function searchSubcategories(
+  facets: SearchFacetOptions,
+  category?: string,
+) {
+  if (!category) return facets.subcategories;
+  return Object.hasOwn(facets.subcategoriesByMainCategory, category)
+    ? facets.subcategoriesByMainCategory[category]!
+    : [];
+}
 
 function optionalQueryValue(
   value: string | string[] | undefined,
@@ -33,11 +44,20 @@ export function normalizeSearchText(value: string): string {
 
 export function resolveSearchQuery(
   query: Record<string, string | string[] | undefined>,
+  facets?: SearchFacetOptions,
 ): ResolvedSearchQuery {
+  const mainCategory = optionalQueryValue(query.mainCategory);
+  const subcategory = optionalQueryValue(query.subcategory);
   return {
     query: optionalQueryValue(query.q) ?? "",
-    mainCategory: optionalQueryValue(query.mainCategory),
-    subcategory: optionalQueryValue(query.subcategory),
+    mainCategory,
+    subcategory:
+      facets &&
+      mainCategory &&
+      subcategory &&
+      !searchSubcategories(facets, mainCategory).includes(subcategory)
+        ? undefined
+        : subcategory,
     numberFrom: optionalQueryValue(query.numberFrom),
     numberTo: optionalQueryValue(query.numberTo),
     sort:
@@ -222,8 +242,18 @@ function firstSeenValues(
 export function buildSearchFacetOptions(
   audios: readonly PublicAudio[],
 ): SearchFacetOptions {
+  const grouped = new Map<string, Set<string>>();
+  for (const { mainCategory, subcategory } of audios) {
+    if (!mainCategory || !subcategory) continue;
+    const values = grouped.get(mainCategory) ?? new Set<string>();
+    values.add(subcategory);
+    grouped.set(mainCategory, values);
+  }
   return {
     mainCategories: firstSeenValues(audios, (audio) => audio.mainCategory),
     subcategories: firstSeenValues(audios, (audio) => audio.subcategory),
+    subcategoriesByMainCategory: Object.fromEntries(
+      [...grouped].map(([name, values]) => [name, [...values]]),
+    ),
   };
 }

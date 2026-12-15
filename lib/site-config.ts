@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 const SITE_NAME = "Enpani Audio Library";
+export const OFFICIAL_DISCOURSES_URL = "https://velukkudidiscourses.com/";
 
 export function getSiteUrl(
   environment: Record<string, string | undefined> = process.env,

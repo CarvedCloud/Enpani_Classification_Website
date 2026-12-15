@@ -24,7 +24,7 @@ export async function generateMetadata({
   params,
 }: PageProps<"/watch-discover/[...mediaPath]">) {
   const { item } = await publicMedia(params);
-  return { title: item.title, description: item.description ?? item.subtitle };
+  return { title: item.name, description: item.description ?? item.subtitle };
 }
 
 export default async function MediaPage({

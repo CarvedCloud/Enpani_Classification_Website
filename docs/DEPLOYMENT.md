@@ -4,7 +4,7 @@ The target host is Vercel. The application deploys code, validated catalogue met
 
 ## Current live-data mode
 
-The public Google Sheet remains authoritative. Both tabs are imported from one workbook export, validated and cached as a compressed server-only snapshot for five minutes. Local CSV is not served in production. No Google credentials or Sheet changes are required. To activate Private Preview, configure the optional server-only password as explained in [Publication and Preview](PUBLICATION_AND_PREVIEW.md). See [sync report](SYNC_AND_NAVIGATION_2026-12-06.md) for the accepted cross-instance limitation.
+The public Google Sheet remains authoritative. Both tabs are imported from one workbook export, validated and cached as a compressed server-only snapshot for five minutes. Local CSV is not served in production. No Google credentials or Sheet changes are required. The December 15 review release removes website Private Preview and Sync Now, independent of Vercel Preview deployments. See the [current multimedia guide](MULTIMEDIA_2026-12-15.md) and the [sync report](SYNC_AND_NAVIGATION_2026-12-06.md) for the accepted cross-instance limitation.
 
 ## Production checklist
 

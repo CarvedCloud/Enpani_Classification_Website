@@ -1,5 +1,7 @@
 # Enpani multimedia and worksheet transition
 
+Historical release report. See the [December 15 review guide](MULTIMEDIA_2026-12-15.md) for the proposed changes to media markers and the retirement of Private Preview and Sync Now.
+
 The Google Sheet remains the source of truth. No cells, columns, permissions
 or Google Sheets features were modified. No extra storage, credentials or
 Vercel environment variables are required for this release.

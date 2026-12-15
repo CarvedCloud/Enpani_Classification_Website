@@ -4,6 +4,7 @@ import { introductionVideo } from "@/lib/videos/sheet-videos";
 import { VideoGallery } from "@/components/videos/video-gallery";
 import { MediaAssets } from "@/components/videos/media-directory";
 import { mediaIntroduction } from "@/lib/videos/sheet-media";
+import { DiscoursesInvitation } from "@/components/layout/discourses-invitation";
 
 export const metadata: Metadata = {
   title: "About EnPani",
@@ -182,6 +183,7 @@ export default async function AboutPage() {
         </div>
         <hr />
       </article>
+      <DiscoursesInvitation />
     </main>
   );
 }

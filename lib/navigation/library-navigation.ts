@@ -3,7 +3,7 @@ import { buildPrimaryTaxonomy } from "@/lib/taxonomy/primary-taxonomy";
 import { getNewArrivals } from "@/lib/catalogue/new-arrivals";
 import { isReadable } from "@/lib/reading/written-content";
 import { journeyBadge } from "@/lib/collections/journey-status";
-import { mediaHref } from "@/lib/videos/sheet-media";
+import { groupIsNew, itemIsNew, mediaHref } from "@/lib/videos/sheet-media";
 
 export type NavigationItem = {
   id: string;
@@ -117,13 +117,12 @@ export function buildLibraryNavigation(
             label: group.name,
             href: mediaHref(group),
             subtitle: group.subtitle,
-            isNew:
-              group.featured || group.subgroups.some((item) => item.featured),
+            isNew: groupIsNew(group),
             children: group.subgroups.map((item) => ({
               id: item.slug,
               label: item.name,
               href: mediaHref(group, item),
-              isNew: item.featured,
+              isNew: itemIsNew(item),
             })),
           }))
         : undefined,

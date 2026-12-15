@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import { useAudioPlayer } from "@/components/audio/audio-player-provider";
 import type { MediaAsset } from "@/lib/videos/sheet-media";
@@ -59,6 +59,35 @@ function Original({ asset }: { asset: MediaAsset }) {
   );
 }
 
+function ViewerIcon({
+  kind,
+}: {
+  kind: "expand" | "restore" | "fullscreen" | "close" | "play";
+}) {
+  const paths = {
+    expand: "M6 10V6h4m4 0h4v4m0 4v4h-4m-4 0H6v-4",
+    restore: "M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4",
+    fullscreen: "M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5",
+    close: "m6 6 12 12M18 6 6 18",
+    play: "M9 5v14l11-7z",
+  };
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      fill={kind === "play" ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={paths[kind]} />
+    </svg>
+  );
+}
+
 export function MediaViewer({ asset }: { asset: MediaAsset }) {
   const id = useId();
   const pathname = usePathname();
@@ -69,6 +98,8 @@ export function MediaViewer({ asset }: { asset: MediaAsset }) {
   const release = useRef<(() => void) | null>(null);
   const [open, setOpen] = useState(false);
   const [max, setMax] = useState(false);
+  const [nativeRatio, setNativeRatio] = useState<number>();
+  const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
   const [error, setError] = useState("");
   const image = asset.kind === "image";
   const playable = asset.kind === "mp4" || !!asset.embed;
@@ -88,6 +119,11 @@ export function MediaViewer({ asset }: { asset: MediaAsset }) {
     if (playable) release.current = suspendForExternalVideo();
     setError("");
     setMax(false);
+    setNativeRatio(undefined);
+    setFullscreenAvailable(
+      document.fullscreenEnabled &&
+        typeof Element.prototype.requestFullscreen === "function",
+    );
     setOpen(true);
   }
 
@@ -125,7 +161,7 @@ export function MediaViewer({ asset }: { asset: MediaAsset }) {
         >
           <MediaThumbnail assets={[asset]} />
           <span className="library-video-play" aria-hidden="true">
-            {image ? "⤢" : "▶"}
+            <ViewerIcon kind={image ? "expand" : "play"} />
           </span>
         </button>
       ) : (
@@ -155,25 +191,44 @@ export function MediaViewer({ asset }: { asset: MediaAsset }) {
             <div className="media-dialog-actions">
               <button
                 type="button"
-                aria-pressed={max}
+                aria-label={max ? "Restore" : "Maximise"}
+                title={max ? "Restore" : "Maximise"}
                 onClick={() => setMax(!max)}
               >
-                {max ? "Restore" : "Maximise"}
+                <ViewerIcon kind={max ? "restore" : "expand"} />
               </button>
-              <button type="button" onClick={fullScreen}>
-                Fullscreen
-              </button>
+              {fullscreenAvailable && (
+                <button
+                  type="button"
+                  aria-label="Fullscreen"
+                  title="Fullscreen"
+                  onClick={fullScreen}
+                >
+                  <ViewerIcon kind="fullscreen" />
+                </button>
+              )}
               <button
                 autoFocus
                 type="button"
+                aria-label={image ? "Close image" : "Close video"}
+                title={image ? "Close image" : "Close video"}
                 onClick={() => modal.current?.close()}
               >
-                {image ? "Close image" : "Close video"}
+                <ViewerIcon kind="close" />
               </button>
             </div>
           </div>
           {open && (
-            <div ref={stage} className="media-stage">
+            <div
+              ref={stage}
+              className="media-stage"
+              data-portrait={asset.portrait || undefined}
+              style={
+                nativeRatio
+                  ? ({ "--media-ratio": nativeRatio } as CSSProperties)
+                  : undefined
+              }
+            >
               {image ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -190,6 +245,10 @@ export function MediaViewer({ asset }: { asset: MediaAsset }) {
                   controls
                   playsInline
                   preload="metadata"
+                  onLoadedMetadata={({ currentTarget: video }) => {
+                    if (video.videoWidth && video.videoHeight)
+                      setNativeRatio(video.videoWidth / video.videoHeight);
+                  }}
                   onError={() =>
                     setError("This video could not be played here.")
                   }

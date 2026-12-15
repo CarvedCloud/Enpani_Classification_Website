@@ -1,10 +1,46 @@
 import { expect, test } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
+import { nameHash } from "../../lib/collections/collection-names";
 
 test.skip(
   process.env.ENPANI_MEDIA_FIXTURE !== "1",
   "Requires the revised workbook fixture.",
 );
+
+test("portrait Maximise and Fullscreen resize the same embedded player", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("https://www.youtube-nocookie.com/**", (route) =>
+    route.fulfill({ body: "embed fixture" }),
+  );
+  await page.goto(
+    `/watch-discover/festival-${nameHash("festival")}/4-10-${nameHash("4.10")}`,
+  );
+  await page.getByRole("button", { name: "Play First festival · 2" }).click();
+  const viewer = page.getByRole("dialog");
+  const frame = viewer.locator("iframe");
+  await expect(frame).toBeVisible();
+  const before = (await frame.boundingBox())!;
+  await frame.evaluate((element) =>
+    element.setAttribute("data-test-player", "original"),
+  );
+  await viewer.getByRole("button", { name: "Maximise", exact: true }).click();
+  const maximised = (await frame.boundingBox())!;
+  expect(maximised.height).toBeGreaterThan(before.height * 1.15);
+  expect(maximised.width / maximised.height).toBeCloseTo(9 / 16, 2);
+  await expect(frame).toHaveAttribute("data-test-player", "original");
+  await viewer.getByRole("button", { name: "Fullscreen", exact: true }).click();
+  await expect
+    .poll(async () => (await frame.boundingBox())?.width)
+    .toBeGreaterThan(370);
+  await expect(frame).toHaveAttribute("data-test-player", "original");
+  await page.evaluate(() => document.exitFullscreen?.());
+  await viewer.getByRole("button", { name: "Restore", exact: true }).click();
+  expect((await frame.boundingBox())?.width).toBeCloseTo(before.width, 0);
+  await viewer.getByRole("button", { name: "Close video" }).click();
+  await expect(page.locator("iframe")).toHaveCount(0);
+});
 
 test("featured cards, media order, viewer controls and mapped audio use the same public series", async ({
   page,
@@ -56,13 +92,15 @@ test("featured cards, media order, viewer controls and mapped audio use the same
   await card.click();
   await expect(page).toHaveURL(url!);
   await expect(
-    page.getByRole("heading", { name: "First festival", exact: true }),
+    page.getByRole("heading", { name: "4.10", exact: true }),
   ).toBeVisible();
   await expect(page.locator(".library-video-card h3")).toHaveText(
     Array.from({ length: 5 }, (_, i) => `First festival · ${i + 1}`),
   );
   await expect(
-    page.getByRole("link", { name: /^Explore related content/ }),
+    page
+      .getByRole("region", { name: "Explore Related Topics" })
+      .getByRole("link"),
   ).toHaveCount(2);
   await expect(page.locator(".audio-number")).toHaveText([
     "Enpani #4011",
@@ -101,112 +139,143 @@ test("featured cards, media order, viewer controls and mapped audio use the same
   ).toBeVisible();
   await page.getByRole("link", { name: /Next: Third/ }).click();
   await expect(
-    page.getByRole("heading", { name: "Third festival", level: 1 }),
+    page.getByRole("heading", { name: "Third", level: 1 }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: /Previous: 4.10/ }),
   ).toBeVisible();
   await page.getByRole("link", { name: "View Entire Series" }).click();
-  await expect(page.locator(".media-series-list li")).toHaveCount(2);
+  await expect(page.locator(".series-subgroup-grid li")).toHaveCount(2);
   await page.goto("/about");
   await expect(
     page.getByRole("button", { name: "Play Fixture introduction" }),
   ).toBeVisible();
 });
 
-test("hidden media routes, worksheet reordering and publication transitions", async ({
+test("public series follows worksheet changes without exposing hidden entries", async ({
   page,
   request,
-  baseURL,
-  isMobile,
-}) => {
+}, info) => {
   const stage = process.env.ENPANI_FIXTURE_TRANSITION_FILE;
   test.skip(
-    !stage || isMobile,
-    "Runs the shared writable fixture once, on desktop.",
+    !stage || info.project.name !== "chromium",
+    "Runs the shared writable fixture only once.",
   );
-  await page.goto("/search");
-  const search = page.getByRole("searchbox");
-  await search.fill("private preview");
-  await search.press("Enter");
-  await page
-    .getByLabel("Preview password")
-    .fill(process.env.PRIVATE_PREVIEW_PASSWORD!);
-  await page.getByRole("button", { name: "Enter Preview" }).click();
-  await page.getByRole("button", { name: "Private Preview" }).click();
-  await page.getByRole("link", { name: "Hidden Videos", exact: true }).click();
-  await page.getByRole("link", { name: /Archive/ }).click();
-  const privateGroup = new URL(page.url()).pathname;
-  expect((await request.get(privateGroup)).status()).toBe(404);
-  expect(
-    (
-      await request.get(
-        privateGroup.replace("/private-preview/media", "/watch-discover"),
-      )
-    ).status(),
-  ).toBe(404);
-  await page.getByRole("link", { name: "Secret Topic" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Unpublished root", level: 1 }),
-  ).toBeVisible();
-  expect(
-    (await page.request.get(new URL(page.url()).pathname)).headers()[
-      "cache-control"
-    ],
-  ).toContain("no-store");
-  await page.getByRole("link", { name: "Hidden Videos", exact: true }).click();
-  await page.getByRole("link", { name: /Festival/ }).click();
-  await page.getByRole("link", { name: "Second" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Secret part title", level: 1 }),
-  ).toBeVisible();
-  const hiddenUrl = new URL(page.url()).pathname.replace(
-    "/private-preview/media",
-    "/watch-discover",
+  await page.goto("/");
+  const first = page
+    .getByRole("region", { name: "Featured in Watch & Discover" })
+    .getByRole("link", { name: /First festival/ });
+  const firstPath = (await first.getAttribute("href"))!;
+  const groupPath = firstPath.slice(0, firstPath.lastIndexOf("/"));
+  const hiddenPath = `${groupPath}/second-${nameHash("second")}`;
+  expect(await (await request.get(groupPath)).text()).not.toMatch(
+    /Secret part title|secret\.mp4|Forbidden media fixture/,
   );
-  expect((await request.get(hiddenUrl)).status()).toBe(404);
   expect(await (await request.get("/sitemap.xml")).text()).not.toContain(
-    hiddenUrl,
+    hiddenPath,
   );
-  const before = await (await request.get("/api/library-status")).json();
+  const before = (await (await request.get("/api/library-status")).json())
+    .revision;
   try {
     await writeFile(stage!, "publish");
-    const sync = await page.request.post("/api/private-preview/sync", {
-      headers: { Origin: baseURL! },
-    });
-    expect(sync.status()).toBe(200);
+    expect(
+      (
+        await request.post("/api/revalidate", {
+          headers: {
+            Authorization: "Bearer " + process.env.REVALIDATION_SECRET,
+          },
+        })
+      ).ok(),
+    ).toBe(true);
     await expect
       .poll(
         async () =>
           (await (await request.get("/api/library-status")).json()).revision,
       )
-      .not.toBe(before.revision);
-    await page.goto("/");
+      .not.toBe(before);
+    await page.goto(groupPath);
+    const main = page.locator("main");
     await expect(
-      page
-        .getByRole("region", { name: "Featured in Watch & Discover" })
-        .getByText("Third festival"),
+      main.getByRole("heading", { name: "Featured & introductory media" }),
     ).toBeVisible();
     await expect(
-      page
-        .getByRole("region", { name: "Featured in Watch & Discover" })
-        .getByText("First festival"),
-    ).toHaveCount(0);
-    await page.getByRole("link", { name: /Third festival/ }).click();
+      main.getByRole("button", { name: "Play Festival welcome" }),
+    ).toHaveCount(1);
+    await expect(
+      main.getByRole("link", { name: /Third festival/ }),
+    ).toBeVisible();
+    await expect(main).not.toContainText("Secret part title");
+    await page.goto("/");
+    const featured = page.getByRole("region", {
+      name: "Featured in Watch & Discover",
+    });
+    await expect(featured.getByText("Third festival")).toBeVisible();
+    await expect(featured.getByText("First festival")).toHaveCount(0);
+    await expect(featured.getByText("Festival welcome")).toHaveCount(0);
+    await featured.getByRole("link", { name: /Third festival/ }).click();
     await expect(page.getByText("Updated description")).toBeVisible();
     await expect(page.locator(".audio-number")).toHaveText([
       "Enpani #4009",
       "Enpani #4018",
     ]);
     await expect(page.getByRole("link", { name: /Next: 4.10/ })).toBeVisible();
-    expect((await request.get(hiddenUrl)).status()).toBe(404);
-    await page.getByRole("button", { name: "Private Preview" }).click();
-    await page.getByRole("button", { name: "Exit Preview" }).click();
-    await expect(page.getByText("Preview Mode", { exact: true })).toHaveCount(
-      0,
-    );
-    expect((await page.request.get(privateGroup)).status()).toBe(404);
+    expect((await request.get(hiddenPath)).status()).toBe(404);
   } finally {
     await writeFile(stage!, "");
+    await request.post("/api/revalidate", {
+      headers: { Authorization: "Bearer " + process.env.REVALIDATION_SECRET },
+    });
+    await expect
+      .poll(
+        async () =>
+          (await (await request.get("/api/library-status")).json()).revision,
+      )
+      .toBe(before);
   }
+});
+
+test("Margazhi presents sheet-driven thematic and sequential groups and a primary-only reference", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/watch-discover");
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: /Margazhi with Andal/ })
+    .click();
+  const series = new URL(page.url()).pathname;
+  const region = page.getByRole("main");
+  await expect(
+    region.getByText("30 Pasurams • 30 Days of Divine Wisdom"),
+  ).toBeVisible();
+  await expect(region.getByText("With Andal as our guide,")).toBeVisible();
+  await expect(
+    region.getByRole("button", { name: "Play Introduction fixture" }),
+  ).toHaveCount(1);
+  await expect(
+    region
+      .getByRole("navigation", { name: "Experience the Spirit of Margazhi" })
+      .getByText("Traditions fixture"),
+  ).toBeVisible();
+  await expect(
+    region
+      .getByRole("navigation", { name: "Thiruppavai – 30 Pasurams" })
+      .getByRole("link"),
+  ).toHaveCount(1);
+  await region.getByRole("link", { name: /Thiruppavai 01/ }).click();
+  await expect(
+    page
+      .getByRole("region", { name: "Pasuram Explanations" })
+      .locator(".audio-number"),
+  ).toHaveText("Enpani #4007");
+  await expect(
+    page.getByRole("region", { name: "Related EnPani Discourses" }),
+  ).toHaveCount(0);
+  expect(
+    (
+      await request.get(
+        `${series}/thiruppavai-02-${nameHash("thiruppavai 02")}`,
+      )
+    ).status(),
+  ).toBe(404);
 });

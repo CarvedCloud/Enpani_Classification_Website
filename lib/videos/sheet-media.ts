@@ -15,7 +15,9 @@ import {
 import {
   httpsUrl,
   readMediaHeadings,
-  sheetMediaStart,
+  individualMediaFlags,
+  subgroupMediaFlags,
+  splitMediaUrls,
   videoSource,
   type VideoSource,
 } from "./sheet-videos";
@@ -32,20 +34,30 @@ export type MediaAsset = MediaSource & {
   id: string;
   title: string;
   thumbnail?: string;
+  subtitle?: string;
+  description?: string;
+  featured?: boolean;
+  introductory?: boolean;
+  sourceOrder?: number;
+  aboutIntroduction?: boolean;
 };
 
 export type MediaItem = {
   slug: string;
+  aliases?: string[];
   name: string;
   title: string;
   subtitle?: string;
   description?: string;
   featured: boolean;
+  sequential: boolean;
   hidden: boolean;
   thumbnail?: string;
   assets: MediaAsset[];
   related: string[];
+  relatedTopics?: { href: string; label: string }[];
   audioIds: string[];
+  primaryAudioIds: string[];
 };
 
 export type MediaGroup = MediaItem & { subgroups: MediaItem[] };
@@ -54,10 +66,10 @@ export type SheetMedia = { modern: boolean; groups: MediaGroup[] };
 const flags = ["hidden", "featured"] as const;
 type Status = "regular" | "featured" | "hidden";
 
-function status(value: string) {
-  const parsed = takeStatusFlags(value, flags);
+function status(value: string, subgroup = false) {
+  const parsed = takeStatusFlags(value, subgroup ? subgroupMediaFlags : flags);
   const state: Status =
-    parsed.issue || parsed.flags.has("hidden")
+    parsed.malformed || parsed.flags.has("hidden")
       ? "hidden"
       : parsed.flags.has("featured")
         ? "featured"
@@ -73,13 +85,6 @@ function slug(key: string) {
     .replace(/^-|-$/g, "")
     .slice(0, 65);
   return `${readable || "media"}-${nameHash(key)}`;
-}
-
-function cells(value: string) {
-  return value
-    .split(/\s*(?:,|\r?\n)\s*/)
-    .map((item) => item.trim())
-    .filter(Boolean);
 }
 
 function assetSource(value: string): MediaSource {
@@ -110,10 +115,12 @@ function newItem(key: string, name: string, title = name): MediaItem {
     name,
     title,
     featured: false,
+    sequential: false,
     hidden: false,
     assets: [],
     related: [],
     audioIds: [],
+    primaryAudioIds: [],
   };
 }
 
@@ -125,7 +132,12 @@ export function readSheetMedia(
 ): SheetMedia {
   const headings = readMediaHeadings(values, warn);
   if (!headings) return { modern: false, groups: [] };
-  const { hasSubgroup: modern, relatedIndex } = headings;
+  const {
+    hasSubgroup: modern,
+    relatedIndex,
+    subgroupIndex,
+    columns,
+  } = headings;
   const mappings = modern
     ? readMediaReferences(mainTable, audios, warn)
     : undefined;
@@ -136,17 +148,19 @@ export function readSheetMedia(
       state: Status;
       conflict: boolean;
       subgroups: Map<string, MediaItem>;
+      subgroupStates: Map<string, boolean>;
+      subgroupConflicts: Set<string>;
       legacyRows: { item: MediaItem; rowStatus: Status }[];
     }
   >();
 
   for (const [index, source] of values.slice(1).entries()) {
     const value = (offset: number) =>
-      String(source[sheetMediaStart + offset] ?? "").trim();
+      String(source[columns[offset] ?? -1] ?? "").trim();
     const groupStatus = status(value(3));
-    const subStatus = status(modern ? value(4) : "");
+    const subStatus = status(String(source[subgroupIndex] ?? ""), true);
     if (!groupStatus.key) continue;
-    if (groupStatus.issue || subStatus.issue)
+    if (groupStatus.malformed || subStatus.malformed)
       warn(
         `[enpani-sync] Media status conflict or malformed marker at Group Headings row ${index + 2}; affected content withheld.`,
       );
@@ -155,17 +169,20 @@ export function readSheetMedia(
       entry = {
         group: { ...newItem(groupStatus.key, groupStatus.text), subgroups: [] },
         subgroups: new Map(),
+        subgroupStates: new Map(),
+        subgroupConflicts: new Set(),
         state: groupStatus.state,
         conflict: false,
         legacyRows: [],
       };
       groups.set(groupStatus.key, entry);
     } else if (modern && groupStatus.state !== entry.state && !entry.conflict) {
-      warn(
-        `[enpani-sync] Conflicting Media Group statuses at Group Headings row ${index + 2}; group withheld.`,
-      );
       entry.conflict = true;
-      entry.group.hidden = true;
+      const visibilityConflict =
+        (groupStatus.state === "hidden") !== (entry.state === "hidden");
+      warn(
+        `[enpani-sync] Conflicting Media Group statuses at Group Headings row ${index + 2}; ${visibilityConflict ? "group withheld" : "using the explicit featured marker"}.`,
+      );
     }
     const group = entry.group;
     if (modern) {
@@ -180,8 +197,18 @@ export function readSheetMedia(
       );
       continue;
     }
-    const [heading, description] = takeTrailingGroup(value(0), "[", "]");
-    const [title, subtitle] = takeTrailingGroup(heading, "(", ")");
+    const individual = takeStatusFlags(value(0), individualMediaFlags);
+    const rowHidden = individual.malformed || individual.flags.has("hidden");
+    const [heading, description] = takeTrailingGroup(
+      rowHidden ? "" : individual.text,
+      "[",
+      "]",
+    );
+    // The established explicit subtitle format is Title (Subtitle) [Description].
+    // Without a description, preserve a trailing parenthetical as part of the title.
+    const [title, subtitle] = description
+      ? takeTrailingGroup(heading, "(", ")")
+      : [heading];
     let item: MediaItem = group;
     if (subStatus.key) {
       let subgroup = entry.subgroups.get(subStatus.key);
@@ -191,14 +218,37 @@ export function readSheetMedia(
           subStatus.text,
           title || subStatus.text,
         );
-        subgroup.audioIds = [
-          ...(mappings?.get(mediaMappingKey(groupStatus.key, subStatus.key)) ??
-            []),
-        ];
+        const matches = mappings?.get(
+          mediaMappingKey(groupStatus.key, subStatus.key),
+        );
+        subgroup.audioIds = matches ? [...matches.keys()] : [];
+        subgroup.primaryAudioIds = matches
+          ? [...matches].flatMap(([id, primary]) => (primary ? [id] : []))
+          : [];
         entry.subgroups.set(subStatus.key, subgroup);
         group.subgroups.push(subgroup);
+        entry.subgroupStates.set(subStatus.key, subStatus.state === "hidden");
+      } else if (
+        (subStatus.state === "hidden") !==
+          entry.subgroupStates.get(subStatus.key) &&
+        !entry.subgroupConflicts.has(subStatus.key)
+      ) {
+        entry.subgroupConflicts.add(subStatus.key);
+        warn(
+          `[enpani-sync] Conflicting Media Subgroup visibility at Group Headings row ${index + 2}; subgroup withheld.`,
+        );
+      }
+      const previousKey = mediaKey(
+        takeStatusFlags(String(source[subgroupIndex] ?? ""), flags).text,
+      );
+      if (previousKey && previousKey !== subStatus.key) {
+        const previousSlug = slug(previousKey);
+        subgroup.aliases = [
+          ...new Set([...(subgroup.aliases ?? []), previousSlug]),
+        ];
       }
       subgroup.featured ||= subStatus.state === "featured";
+      subgroup.sequential ||= subStatus.flags.has("sequential");
       subgroup.hidden ||= subStatus.state === "hidden";
       item = subgroup;
     } else if (!modern) {
@@ -206,11 +256,13 @@ export function readSheetMedia(
       item = newItem(`${groupStatus.key}-${index}`, title || group.title);
       entry.legacyRows.push({ item, rowStatus: groupStatus.state });
     }
+    if (rowHidden) continue;
     item.subtitle ??= subtitle;
     item.description ??= description;
     const thumbnail = httpsUrl(value(2))?.href;
     item.thumbnail ??= thumbnail;
-    const urls = cells(value(1));
+    const urls = splitMediaUrls(value(1));
+    const related = splitMediaUrls(String(source[relatedIndex] ?? ""));
     for (const [assetIndex, url] of urls.entries()) {
       item.assets.push({
         ...assetSource(url),
@@ -219,12 +271,18 @@ export function readSheetMedia(
           (title || item.title) +
           (urls.length > 1 ? ` · ${assetIndex + 1}` : ""),
         thumbnail,
+        subtitle,
+        description,
+        featured: individual.flags.has("featured"),
+        introductory: individual.flags.has("introductory"),
+        sourceOrder: index,
+        aboutIntroduction:
+          individual.flags.has("introductory") &&
+          related.some((link) => /^\/about\/?$/.test(link)),
       });
     }
     if (relatedIndex >= 0)
-      item.related = [
-        ...new Set([...item.related, ...cells(value(relatedIndex))]),
-      ];
+      item.related = [...new Set([...item.related, ...related])];
   }
 
   return {
@@ -255,19 +313,6 @@ export function publicMediaGroups(groups: readonly MediaGroup[]) {
     }));
 }
 
-export function previewMediaGroups(groups: readonly MediaGroup[]) {
-  return groups
-    .filter(
-      (group) => group.hidden || group.subgroups.some((part) => part.hidden),
-    )
-    .map((group) => ({
-      ...group,
-      subgroups: group.hidden
-        ? group.subgroups
-        : group.subgroups.filter((part) => part.hidden),
-    }));
-}
-
 export function locateMedia(
   groups: readonly MediaGroup[],
   groupSlug: string,
@@ -275,17 +320,14 @@ export function locateMedia(
 ) {
   const group = groups.find((entry) => entry.slug === groupSlug);
   const item = subgroupSlug
-    ? group?.subgroups.find(({ slug }) => slug === subgroupSlug)
+    ? (group?.subgroups.find(({ slug }) => slug === subgroupSlug) ??
+      group?.subgroups.find(({ aliases }) => aliases?.includes(subgroupSlug)))
     : group;
   return group && item ? { group, item, isGroup: !subgroupSlug } : undefined;
 }
 
-export function mediaHref(
-  group: MediaGroup,
-  item: MediaItem = group,
-  preview = false,
-) {
-  return `${preview ? "/private-preview/media" : "/watch-discover"}/${group.slug}${item === group ? "" : `/${item.slug}`}` as const;
+export function mediaHref(group: MediaGroup, item: MediaItem = group) {
+  return `/watch-discover/${group.slug}${item === group ? "" : `/${item.slug}`}` as const;
 }
 
 export function featuredMedia(groups: readonly MediaGroup[]) {
@@ -297,8 +339,81 @@ export function featuredMedia(groups: readonly MediaGroup[]) {
   ]);
 }
 
+export function itemIsNew(item: MediaItem) {
+  return (
+    !item.hidden &&
+    (item.featured || item.assets.some((asset) => asset.featured))
+  );
+}
+
+export function groupIsNew(group: MediaGroup) {
+  return !group.hidden && (itemIsNew(group) || group.subgroups.some(itemIsNew));
+}
+
+export const assetKey = (asset: MediaAsset) =>
+  asset.embed ?? asset.url ?? asset.id;
+
+export function uniqueMediaAssets(assets: readonly MediaAsset[]) {
+  const unique = new Map<string, MediaAsset>();
+  for (const asset of assets)
+    if (!unique.has(assetKey(asset))) unique.set(assetKey(asset), asset);
+  return [...unique.values()];
+}
+
+function orderedMedia(
+  group: MediaGroup,
+  select: (asset: MediaAsset) => boolean,
+) {
+  if (group.hidden) return [];
+  return [
+    ...group.assets.map((asset) => ({ asset, item: group as MediaItem })),
+    ...group.subgroups
+      .filter((item) => !item.hidden)
+      .flatMap((item) => item.assets.map((asset) => ({ asset, item }))),
+  ]
+    .filter(({ asset }) => select(asset))
+    .sort((a, b) => (a.asset.sourceOrder ?? 0) - (b.asset.sourceOrder ?? 0));
+}
+
+export function prominentMedia(group: MediaGroup) {
+  return uniqueMediaAssets(
+    orderedMedia(
+      group,
+      (asset) => !!(asset.featured || asset.introductory),
+    ).map(({ asset }) => asset),
+  );
+}
+
+export function featuredMediaAssets(groups: readonly MediaGroup[]) {
+  const seen = new Set<string>();
+  return groups.flatMap((group) =>
+    orderedMedia(group, (asset) => !!asset.featured).flatMap(
+      ({ item, asset }) => {
+        const key = assetKey(asset);
+        if (seen.has(key)) return [];
+        seen.add(key);
+        return [{ group, item, asset }];
+      },
+    ),
+  );
+}
+
 export function mediaIntroduction(groups: readonly MediaGroup[]) {
-  for (const group of groups) {
+  const publicGroups = publicMediaGroups(groups);
+  for (const group of publicGroups) {
+    const targeted = orderedMedia(
+      group,
+      (asset) => !!asset.aboutIntroduction && asset.kind !== "image",
+    );
+    if (targeted.length)
+      return {
+        ...targeted[0]!.item,
+        assets: uniqueMediaAssets(targeted.map(({ asset }) => asset)),
+      };
+  }
+  // Compatibility for the previous About access point; series introductions
+  // are selected independently by AY markers, never by these legacy labels.
+  for (const group of publicGroups) {
     const named = group.subgroups.find(
       (item) =>
         mediaKey(item.name) === "library introduction" && item.assets.length,

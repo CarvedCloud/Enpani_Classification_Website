@@ -1,10 +1,4 @@
-export function SiteFooter({
-  syncedAt,
-  syncWarning,
-}: {
-  syncedAt?: string;
-  syncWarning?: string | null;
-}) {
+export function SiteFooter({ syncedAt }: { syncedAt?: string }) {
   return (
     <footer className="site-footer">
       <div className="footer-inner">
@@ -16,10 +10,10 @@ export function SiteFooter({
           <p>ENPANI · Digital Spiritual Library</p>
           {syncedAt ? (
             <p className="last-synced">
-              Last synced:{" "}
+              Last updated:{" "}
               <time dateTime={syncedAt}>
                 {new Intl.DateTimeFormat("en-IN", {
-                  dateStyle: "medium",
+                  dateStyle: "long",
                   timeStyle: "short",
                   timeZone: "Asia/Kolkata",
                 }).format(new Date(syncedAt))}{" "}
@@ -27,13 +21,18 @@ export function SiteFooter({
               </time>
             </p>
           ) : null}
-          {syncWarning && (
-            <p className="last-synced" role="status">
-              {syncWarning}
-            </p>
-          )}
         </div>
         <div className="footer-notices">
+          <p>
+            <a
+              className="footer-link"
+              href={OFFICIAL_DISCOURSES_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Swami&apos;s Official Discourses Website
+            </a>
+          </p>
           <p>
             Disclaimer: This is an independent, personal initiative, not
             officially affiliated with or endorsed by Velukkudi Discourses or
@@ -50,3 +49,4 @@ export function SiteFooter({
     </footer>
   );
 }
+import { OFFICIAL_DISCOURSES_URL } from "@/lib/site-config";

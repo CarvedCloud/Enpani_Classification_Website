@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { collectionSlug } from "../../lib/collections/collection-names";
 import { writeFile } from "node:fs/promises";
-import { createHmac } from "node:crypto";
 
 const privateName = "Private journey fixture";
 const privateSlug = collectionSlug(privateName);
@@ -9,35 +8,6 @@ test.skip(
   !process.env.ENPANI_PUBLICATION_FIXTURE,
   "Requires the opt-in synthetic worksheet server.",
 );
-
-test("an expired signed preview cookie cannot open private pages or status", async ({
-  context,
-  request,
-  baseURL,
-}) => {
-  const expiry = Date.now() - 1000;
-  const payload = String(expiry) + "." + "A".repeat(32);
-  const signature = createHmac("sha256", process.env.PRIVATE_PREVIEW_PASSWORD!)
-    .update("enpani-preview-v1:")
-    .update(payload)
-    .digest("base64url");
-  const value = payload + "." + signature;
-  await context.addCookies([
-    { name: "enpani_private_preview", value, url: baseURL!, httpOnly: true },
-  ]);
-  const status = await context.request.get("/api/private-preview");
-  expect(status.status()).toBe(401);
-  expect(status.headers()["cache-control"]).toContain("no-store");
-  expect((await context.request.get("/private-preview")).status()).toBe(404);
-  expect(
-    (
-      await request.post("/api/private-preview", {
-        headers: { Origin: "https://other.example" },
-        data: {},
-      })
-    ).status(),
-  ).toBe(403);
-});
 
 test("successfully synchronised releases update pages and sitemap; failed imports keep last good data", async ({
   request,
@@ -103,10 +73,6 @@ test("public rendering excludes hidden material, keeps mapped EnPanis, and shows
   page,
   request,
 }) => {
-  const headers = (await request.get("/private-preview")).headers();
-  // Next dev replaces Cache-Control; it must still prohibit CDN storage.
-  expect(headers["cdn-cache-control"]).toContain("no-store");
-  expect(headers["x-robots-tag"]).toContain("noindex");
   const forbidden = [
     "/private-preview",
     "/private-preview/journeys/" + privateSlug,
@@ -142,88 +108,6 @@ test("public rendering excludes hidden material, keeps mapped EnPanis, and shows
     page.getByRole("link", { name: "Fixture Dharma teaching" }),
   ).toBeVisible();
   await expect(page.getByText("Preview Mode", { exact: true })).toHaveCount(0);
-});
-
-test("masked POST activates read-only preview; logout and history cannot reopen it", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    HTMLMediaElement.prototype.load = () => {};
-    HTMLMediaElement.prototype.play = function () {
-      this.dispatchEvent(new Event("playing"));
-      return Promise.resolve();
-    };
-    HTMLMediaElement.prototype.pause = function () {
-      this.dispatchEvent(new Event("pause"));
-    };
-  });
-  await page.goto("/search");
-  const search = page.getByRole("searchbox");
-  await search.fill("private preview");
-  await search.press("Enter");
-  await expect(search).toHaveValue("");
-  const input = page.getByLabel("Preview password");
-  await expect(input).toHaveAttribute("type", "password");
-  await input.fill("wrong-fixture-password");
-  await page.getByRole("button", { name: "Enter Preview" }).click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toHaveText(
-    "The password was not accepted.",
-  );
-  const password = process.env.PRIVATE_PREVIEW_PASSWORD!;
-  await input.fill(password);
-  const activation = page.waitForResponse(
-    (r) =>
-      r.url().endsWith("/api/private-preview") &&
-      r.request().method() === "POST",
-  );
-  await page.getByRole("button", { name: "Enter Preview" }).click();
-  const response = await activation;
-  expect(response.status()).toBe(200);
-  expect(response.url()).not.toContain(password);
-  expect(await response.text()).not.toContain(password);
-  const cookie = (await page.context().cookies()).find(
-    (c) => c.name === "enpani_private_preview",
-  );
-  expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Strict" });
-  await expect(page.getByText("Preview Mode", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Private Preview" }).click();
-  await page.getByRole("link", { name: "Hidden Videos", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Secret fixture video" }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: /Private journey fixture/ }).click();
-  await expect(
-    page.getByText("Unpublished journey · read-only preview"),
-  ).toBeVisible();
-  await expect(page.locator(".audio-number")).toHaveText([
-    "Enpani #4009",
-    "Enpani #4011",
-  ]);
-  await page.getByRole("button", { name: "Play Entire Journey" }).click();
-  await expect(
-    page.getByRole("complementary", { name: "Audio player" }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: "Enpani Audio Library home" }).click();
-  await expect(
-    page.getByRole("complementary", { name: "Audio player" }),
-  ).toBeVisible();
-  const toggle = page.getByRole("button", { name: "Private Preview" });
-  if (!(await page.getByRole("button", { name: "Exit Preview" }).isVisible()))
-    await toggle.click();
-  await page.getByRole("button", { name: "Exit Preview" }).click();
-  await expect(page).toHaveURL("/");
-  await expect(
-    page.getByRole("complementary", { name: "Audio player" }),
-  ).toBeHidden();
-  await page.goBack();
-  await expect(
-    page.getByRole("heading", { name: privateName, exact: true }),
-  ).not.toBeVisible();
-  expect(
-    (
-      await page.request.get("/private-preview/journeys/" + privateSlug)
-    ).status(),
-  ).toBe(404);
 });
 
 test("featured and grouped videos are not duplicated; portrait and MP4 load only inside the modal", async ({

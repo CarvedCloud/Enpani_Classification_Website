@@ -4,25 +4,11 @@ import type { Collection } from "@/lib/domain/collection";
 import { journeyBadge } from "@/lib/collections/journey-status";
 import { JourneyStatusMarker } from "./journey-status-marker";
 
-export function CollectionCard({
-  collection,
-  preview = false,
-}: {
-  collection: Collection;
-  preview?: boolean;
-}) {
+export function CollectionCard({ collection }: { collection: Collection }) {
   const badge =
     journeyBadge[collection.status ?? (collection.isNew ? "new" : "regular")];
   return (
-    <Link
-      className="collection-card"
-      href={
-        preview
-          ? `/private-preview/journeys/${collection.slug}`
-          : `/collections/${collection.slug}`
-      }
-      prefetch={preview ? false : undefined}
-    >
+    <Link className="collection-card" href={`/collections/${collection.slug}`}>
       <span className="collection-card-mark" aria-hidden="true">
         ✦
       </span>

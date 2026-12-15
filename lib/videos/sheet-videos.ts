@@ -84,50 +84,71 @@ const groupKey = (value: string) =>
   value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 
 export const sheetMediaStart = 50; // AY. AZ is not the featured-audio Video Link.
+export const individualMediaFlags = [
+  "hidden",
+  "featured",
+  "introductory",
+] as const;
+export const subgroupMediaFlags = ["hidden", "featured", "sequential"] as const;
+export const splitMediaUrls = (value: string) =>
+  value
+    .split(/\r?\n|,(?=\s*(?:https?:\/\/|\/(?!\/)))/i)
+    .map((link) => link.trim())
+    .filter(Boolean);
 
 export function readMediaHeadings(
   values: GoogleSheetValues,
   warn = console.warn,
 ) {
   const [header = []] = values;
-  const actual = Array.from({ length: 6 }, (_, i) =>
-    groupKey(String(header[sheetMediaStart + i] ?? "")),
-  );
-  if (actual.every((v) => !v)) return;
-  const validCore = mediaColumns.every(
-    (heading, i) =>
-      actual[i] === groupKey(heading) || actual[i] === groupKey(columns[i]!),
-  );
-  const hasSubgroup = ["media subgroup", "media subrgroup"].includes(
-    actual[4]!,
-  );
-  const relatedHeader = groupKey(columns[4]!);
-  const relatedIndex =
-    actual[5] === relatedHeader ? 5 : actual[4] === relatedHeader ? 4 : -1;
+  const headings = header.map((value) => groupKey(String(value ?? "")));
+  const find = (name: string) =>
+    headings.indexOf(groupKey(name), sheetMediaStart);
+  const columnsByName = mediaColumns.map((name, i) => {
+    const index = find(name);
+    return index < 0 ? find(columns[i]!) : index;
+  });
   if (
-    !validCore ||
-    (actual[4] && !hasSubgroup && actual[4] !== relatedHeader)
+    columnsByName.every((i) => i < 0) &&
+    !headings.slice(sheetMediaStart, 56).some(Boolean)
+  )
+    return;
+  const subgroup = find("Media Subgroup");
+  const subgroupIndex = subgroup < 0 ? find("Media Subrgroup") : subgroup;
+  const hasSubgroup = subgroupIndex >= 0;
+  const relatedIndex = find("Related Content Link");
+  const bc = headings[sheetMediaStart + 4];
+  if (
+    columnsByName.some((i) => i < 0) ||
+    (bc &&
+      !hasSubgroup &&
+      bc !== "related content link" &&
+      !columnsByName.includes(sheetMediaStart + 4))
   ) {
     warn(
       "[enpani-sync] Unrecognized AY–BD media headings; omitting ambiguous media without blocking catalogue import.",
     );
     return;
   }
-  if (actual[4] === "media subrgroup")
+  if (subgroupIndex >= 0 && subgroup < 0)
     warn(
       "[enpani-sync] BC is spelled Media Subrgroup; recognized as Media Subgroup.",
     );
-  return { hasSubgroup, relatedIndex };
+  return { hasSubgroup, relatedIndex, subgroupIndex, columns: columnsByName };
 }
 
 export function readSheetVideos(values: GoogleSheetValues): SheetVideo[] {
   const layout = readMediaHeadings(values);
   if (!layout) return [];
-  const { hasSubgroup, relatedIndex } = layout;
+  const {
+    hasSubgroup,
+    relatedIndex,
+    subgroupIndex,
+    columns: positions,
+  } = layout;
   const rows = values.slice(1);
-  const fixedStart = sheetMediaStart;
   const statuses = rows.map((row) =>
-    takeStatusFlags(String(row[fixedStart + 3] ?? ""), ["hidden", "featured"]),
+    takeStatusFlags(String(row[positions[3]!] ?? ""), ["hidden", "featured"]),
   );
   const groups = new Map<string, Set<string>>();
   if (hasSubgroup)
@@ -144,30 +165,32 @@ export function readSheetVideos(values: GoogleSheetValues): SheetVideo[] {
       );
       groups.set(key, states);
     }
-  if ([...groups.values()].some((states) => states.size > 1))
+  if (
+    [...groups.values()].some(
+      (states) => states.has("hidden") && states.size > 1,
+    )
+  )
     console.warn(
       "[enpani-sync] Inconsistent media group flags; affected groups withheld.",
     );
   const hiddenSubgroups = new Set(
     rows.flatMap((row, i) => {
       if (!hasSubgroup) return [];
-      const subgroup = takeStatusFlags(String(row[fixedStart + 4] ?? ""), [
-        "hidden",
-        "featured",
-      ]);
-      return subgroup.issue || subgroup.flags.has("hidden")
+      const subgroup = takeStatusFlags(
+        String(row[subgroupIndex] ?? ""),
+        subgroupMediaFlags,
+      );
+      return subgroup.malformed || subgroup.flags.has("hidden")
         ? [groupKey(statuses[i]!.text) + "\0" + groupKey(subgroup.text)]
         : [];
     }),
   );
   return rows.flatMap((row, index) => {
-    const [detail, link, thumb, grouping] = mediaColumns.map((_, i) =>
-      String(row[fixedStart + i] ?? "").trim(),
+    const [detail, link, thumb, grouping] = positions.map((i) =>
+      String(row[i] ?? "").trim(),
     );
     const related =
-      relatedIndex >= 0
-        ? String(row[fixedStart + relatedIndex] ?? "").trim()
-        : "";
+      relatedIndex >= 0 ? String(row[relatedIndex] ?? "").trim() : "";
     if (!detail || !link || !grouping) return [];
     const video = videoSource(link);
     if (!video) return [];
@@ -178,17 +201,20 @@ export function readSheetVideos(values: GoogleSheetValues): SheetVideo[] {
         index + 2,
       );
     if (!group) return [];
-    const [heading, description] = takeTrailingGroup(detail, "[", "]");
+    const individual = takeStatusFlags(detail, individualMediaFlags);
+    const [heading, description] = takeTrailingGroup(individual.text, "[", "]");
     const [title, subtitle] = takeTrailingGroup(heading, "(", ")");
-    const subgroup = takeStatusFlags(String(row[fixedStart + 4] ?? ""), [
-      "hidden",
-      "featured",
-    ]);
+    const subgroup = takeStatusFlags(
+      String(row[subgroupIndex] ?? ""),
+      subgroupMediaFlags,
+    );
     const groupStates = groups.get(groupKey(group));
     const hidden =
       issue ||
       flags.has("hidden") ||
-      (groupStates?.size ?? 0) > 1 ||
+      individual.malformed ||
+      individual.flags.has("hidden") ||
+      groupStates?.has("hidden") ||
       hiddenSubgroups.has(groupKey(group) + "\0" + groupKey(subgroup.text));
     return [
       {
@@ -203,7 +229,8 @@ export function readSheetVideos(values: GoogleSheetValues): SheetVideo[] {
         hidden,
         featured:
           !hidden &&
-          (flags.has("featured") ||
+          (individual.flags.has("featured") ||
+            flags.has("featured") ||
             (hasSubgroup && subgroup.flags.has("featured"))),
         related: related || undefined,
       },

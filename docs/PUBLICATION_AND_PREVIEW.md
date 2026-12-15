@@ -1,5 +1,7 @@
 # Journey publication, Watch & Discover and Private Preview
 
+Historical documentation for the December 8–13 release. The [December 15 review release](MULTIMEDIA_2026-12-15.md) removes the on-site Private Preview and Sync Now features. Its preview for approval is a separate Vercel deployment.
+
 The existing **Group Headings** worksheet remains authoritative. No worksheets,
 columns, permissions, data or Google Sheet features were changed.
 

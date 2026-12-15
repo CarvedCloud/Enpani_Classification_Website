@@ -5,40 +5,71 @@ import { AudioList } from "@/components/taxonomy/audio-list";
 import { toPlaybackAudio } from "@/lib/audio/source-utils";
 import type { PublicAudio } from "@/lib/domain/audio";
 import {
+  assetKey,
+  groupIsNew,
+  itemIsNew,
   mediaHref,
+  prominentMedia,
   type MediaGroup,
   type MediaItem,
 } from "@/lib/videos/sheet-media";
-import { MediaAssets, MediaRelatedLinks } from "./media-directory";
+import { seriesPresentation } from "@/lib/videos/series-presentation";
+import { MediaAssets, MediaCard, MediaRelatedLinks } from "./media-directory";
 
 export function MediaDetail({
   group,
   item,
   catalogue,
-  preview = false,
 }: {
   group: MediaGroup;
   item: MediaItem;
   catalogue: readonly PublicAudio[];
-  preview?: boolean;
 }) {
   const isGroup = item === group;
-  const directory = preview
-    ? "/private-preview#hidden-videos"
-    : "/watch-discover";
-  const groupPath = mediaHref(group, group, preview);
+  const groupPath = mediaHref(group);
   const index = group.subgroups.indexOf(item);
   const previous = index > 0 ? group.subgroups[index - 1] : undefined;
   const next = index >= 0 ? group.subgroups[index + 1] : undefined;
+  const presentation = seriesPresentation(group.name);
+  const prominent = isGroup ? prominentMedia(group) : [];
+  const prominentKeys = new Set(prominent.map(assetKey));
+  const ordinaryAssets = isGroup
+    ? item.assets.filter((asset) => !prominentKeys.has(assetKey(asset)))
+    : item.assets;
+  const thematic = group.subgroups.filter((child) => !child.sequential);
+  const sequential = group.subgroups.filter((child) => child.sequential);
+  const subtitle =
+    (isGroup ? presentation.subtitle : undefined) ??
+    (isGroup || !item.assets.length ? item.subtitle : undefined);
+  const description =
+    isGroup || !item.assets.length ? item.description : undefined;
+  const primaryIds = new Set(item.primaryAudioIds);
+  const compareNumbers = (a: PublicAudio, b: PublicAudio) => {
+    const number = (audio: PublicAudio) =>
+      /^\d+$/.test(audio.audioNumber ?? "")
+        ? Number(audio.audioNumber)
+        : Number.MAX_SAFE_INTEGER;
+    return number(a) - number(b) || a.id.localeCompare(b.id);
+  };
   const audioById = new Map(catalogue.map((audio) => [audio.id, audio]));
-  const mapped = item.audioIds.flatMap((id) => audioById.get(id) ?? []);
+  const ordered = item.audioIds
+    .flatMap((id) => audioById.get(id) ?? [])
+    .sort(compareNumbers);
+  const primary = ordered.filter((audio) => primaryIds.has(audio.id));
+  const related = ordered.filter((audio) => !primaryIds.has(audio.id));
+  const mapped = [...primary, ...related];
+  const primaryLabel =
+    (item.sequential ? presentation.sequentialPrimary : undefined) ??
+    presentation.primary ??
+    "Primary Discourses";
+  const topics = item.relatedTopics ?? [];
   return (
     <main id="main-content" className="catalogue-page media-detail-page">
       <nav className="breadcrumbs" aria-label="Breadcrumb">
         <Link href="/">Home</Link>
         <span aria-hidden="true">/</span>
-        <Link href={directory} prefetch={false}>
-          {preview ? "Hidden Videos" : "Watch & Discover"}
+        <Link href="/watch-discover" prefetch={false}>
+          Watch &amp; Discover
         </Link>
         <span aria-hidden="true">/</span>
         {!isGroup && (
@@ -52,52 +83,73 @@ export function MediaDetail({
         <span aria-current="page">{item.name}</span>
       </nav>
       <header className="collection-header">
-        <p className="eyebrow">
-          {preview
-            ? "Unpublished media · read-only preview"
-            : isGroup
-              ? "Media series"
-              : group.name}
-        </p>
-        <h1 className="catalogue-title">{item.title}</h1>
-        {item.subtitle && (
-          <p className="collection-subtitle">{item.subtitle}</p>
-        )}
-        {item.description && (
-          <p className="catalogue-intro media-description">
-            {item.description}
+        <p className="eyebrow">{isGroup ? "Media series" : group.name}</p>
+        <h1 className="catalogue-title">{item.name}</h1>
+        {subtitle && <p className="collection-subtitle">{subtitle}</p>}
+        {isGroup && presentation.signature && (
+          <p className="series-signature">
+            {presentation.signature.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
           </p>
         )}
+        {description && (
+          <p className="catalogue-intro media-description">{description}</p>
+        )}
         <JourneyStatusMarker
-          label={preview ? "UNPUBLISHED" : item.featured ? "NEW" : undefined}
+          label={
+            (isGroup ? groupIsNew(group) : itemIsNew(item)) ? "NEW" : undefined
+          }
         />
       </header>
-      {isGroup && group.subgroups.length > 0 && (
-        <nav
-          className="journey-overview"
-          aria-labelledby="media-series-heading"
+      {prominent.length > 0 && (
+        <section
+          className="video-directory-section"
+          aria-labelledby="media-series-intro"
         >
-          <h2 id="media-series-heading" className="section-heading">
-            Explore the series
+          <h2 className="section-heading" id="media-series-intro">
+            Featured &amp; introductory media
           </h2>
-          <ol className="media-series-list">
-            {group.subgroups.map((child) => (
-              <li key={child.slug}>
-                <Link href={mediaHref(group, child, preview)} prefetch={false}>
-                  {child.name}{" "}
-                  <JourneyStatusMarker
-                    label={!preview && child.featured ? "NEW" : undefined}
-                  />
-                </Link>
-                {child.subtitle && (
-                  <p className="nav-journey-subtitle">{child.subtitle}</p>
-                )}
-              </li>
-            ))}
-          </ol>
-        </nav>
+          <MediaAssets assets={prominent} />
+        </section>
       )}
-      {item.assets.length > 0 && (
+      {isGroup &&
+        [
+          {
+            heading: presentation.thematic ?? "Explore the series",
+            entries: thematic,
+            compact: false,
+          },
+          {
+            heading: presentation.sequential ?? "In sequence",
+            entries: sequential,
+            compact: true,
+          },
+        ].map(({ heading, entries, compact }) =>
+          entries.length ? (
+            <nav
+              key={heading}
+              className="video-directory-section"
+              aria-label={heading}
+            >
+              <h2 className="section-heading">{heading}</h2>
+              <ol
+                className={
+                  compact
+                    ? "library-video-grid series-subgroup-grid series-sequential-grid"
+                    : "library-video-grid series-subgroup-grid"
+                }
+              >
+                {entries.map((child) => (
+                  <li key={child.slug}>
+                    <MediaCard group={group} item={child} compact={compact} />
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          ) : null,
+        )}
+      {ordinaryAssets.length > 0 && (
         <section
           className="video-directory-section"
           aria-labelledby="media-assets"
@@ -105,7 +157,7 @@ export function MediaDetail({
           <h2 className="section-heading" id="media-assets">
             Watch &amp; view
           </h2>
-          <MediaAssets item={item} />
+          <MediaAssets assets={ordinaryAssets} />
         </section>
       )}
       {mapped.length > 0 && (
@@ -123,33 +175,49 @@ export function MediaDetail({
             }))}
             label={item.title}
             buttonLabel="Play All Enpanis"
-            preview={preview}
           />
-          <AudioList
-            audios={mapped}
-            firstItemNumber={1}
-            showTaxonomy
-            showReadingLinks
-            journeyPartName={item.name}
-            previewJourney={preview}
-          />
+          {[
+            { title: primaryLabel, audios: primary, start: 1 },
+            {
+              title: "Related EnPani Discourses",
+              audios: related,
+              start: primary.length + 1,
+            },
+          ].map(({ title, audios, start }) =>
+            audios.length ? (
+              <section
+                key={title}
+                className="media-discourse-section"
+                aria-label={title}
+              >
+                <h3 className="section-heading">{title}</h3>
+                <AudioList
+                  audios={audios}
+                  firstItemNumber={start}
+                  showTaxonomy
+                  showReadingLinks
+                  journeyPartName={item.name}
+                />
+              </section>
+            ) : null,
+          )}
         </section>
       )}
-      {item.related.length > 0 && (
+      {topics.length > 0 && (
         <section
           className="video-directory-section"
           aria-labelledby="media-related"
         >
           <h2 className="section-heading" id="media-related">
-            Related content
+            Explore Related Topics
           </h2>
-          <MediaRelatedLinks links={item.related} />
+          <MediaRelatedLinks links={topics} />
         </section>
       )}
       {!isGroup && (
         <nav className="media-pagination" aria-label="More from this series">
           {previous && (
-            <Link href={mediaHref(group, previous, preview)} prefetch={false}>
+            <Link href={mediaHref(group, previous)} prefetch={false}>
               ‹ Previous: {previous.name}
             </Link>
           )}
@@ -157,7 +225,7 @@ export function MediaDetail({
             View Entire Series
           </Link>
           {next && (
-            <Link href={mediaHref(group, next, preview)} prefetch={false}>
+            <Link href={mediaHref(group, next)} prefetch={false}>
               Next: {next.name} ›
             </Link>
           )}

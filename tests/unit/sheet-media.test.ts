@@ -4,6 +4,7 @@ import {
   publicMediaGroups,
   featuredMedia,
   locateMedia,
+  mediaIntroduction,
 } from "@/lib/videos/sheet-media";
 import { publicLibraryProjection } from "@/lib/data/google/publication";
 import { mediaHref } from "@/lib/videos/sheet-media";
@@ -35,6 +36,143 @@ const audios = [
 ];
 
 describe("worksheet multimedia", () => {
+  it("preserves a moved About introduction through an explicit AY and BD placement", () => {
+    const data = readSheetMedia(
+      [
+        row(...revised),
+        row(
+          "Any legitimate title (introductory)",
+          intro,
+          "",
+          "Guides",
+          "Tutorials",
+          "/about",
+        ),
+        row("Another tutorial (introductory)", reel, "", "Guides", "Tutorials"),
+      ],
+      [],
+      [],
+    );
+    expect(
+      mediaIntroduction(data.groups)?.assets.map(({ url }) => url),
+    ).toEqual([intro]);
+  });
+
+  it("keeps AY promotion, description and visibility independent for each media row", () => {
+    const data = readSheetMedia(
+      [
+        row(...revised),
+        row(
+          "Welcome (Tamil) [Start here] (introductory) (featured)",
+          intro,
+          "",
+          "Series",
+          "",
+        ),
+        row(
+          "Private asset (featured) (hidden)",
+          "https://example.org/private.png",
+          "",
+          "Series",
+          "01 (sequential)",
+        ),
+        row(
+          "Reflections [Second row]",
+          "https://example.org/a,b.png, https://example.org/c.png",
+          "",
+          "Series",
+          "01 (sequential)",
+        ),
+      ],
+      [],
+      [],
+      vi.fn(),
+    );
+    const [series] = publicMediaGroups(data.groups);
+    expect(series.assets[0]).toMatchObject({
+      title: "Welcome",
+      subtitle: "Tamil",
+      description: "Start here",
+      featured: true,
+      introductory: true,
+    });
+    expect(series.subgroups[0].sequential).toBe(true);
+    expect(series.subgroups[0].assets.map((asset) => asset.url)).toEqual([
+      "https://example.org/a,b.png",
+      "https://example.org/c.png",
+    ]);
+    expect(JSON.stringify(series)).not.toContain("Private asset");
+    expect(JSON.stringify(series)).not.toContain("private.png");
+  });
+
+  it("applies primary priority only to the named reference, even when repeated", () => {
+    const data = readSheetMedia(
+      [
+        row(...revised),
+        row("", "", "", "Series", "01 (sequential)"),
+        row("", "", "", "Series", "28 (sequential)"),
+      ],
+      [
+        ["Special Category", "Special Reference"],
+        [
+          "Series (introductory)",
+          "Series: 01, 01 (primary) (hidden); Series: 28 (featured)",
+        ],
+      ],
+      [{ sourceRow: 2, id: "one" }],
+      vi.fn(),
+    );
+    const [first, second] = publicMediaGroups(data.groups)[0].subgroups;
+    expect(first.audioIds).toEqual(["one"]);
+    expect(first.primaryAudioIds).toEqual(["one"]);
+    expect(second.audioIds).toEqual(["one"]);
+    expect(second.primaryAudioIds).toEqual([]);
+  });
+
+  it("resolves named related destinations, deduplicates URLs and skips unresolved links", () => {
+    const audio = {
+      id: "one",
+      slug: "one",
+      title: "One",
+      mainCategory: "Dharma",
+      subcategory: "Practice",
+      tags: [],
+      sources: [],
+    };
+    const media = readSheetMedia(
+      [
+        row(...revised),
+        row(
+          "Video",
+          intro,
+          "",
+          "Series",
+          "01",
+          "Category: Dharma\nSubcategory: Dharma > Practice\nCategory: Missing\nhttps://example.org/a,b\nhttps://example.org/a,b",
+        ),
+      ],
+      [],
+      [],
+      vi.fn(),
+    );
+    const projection = publicLibraryProjection({
+      media,
+      audios: [audio],
+      videos: [],
+      collections: [],
+      featuredAudios: [],
+    });
+    const links = projection.media?.groups[0]?.subgroups[0]?.relatedTopics;
+    expect(links?.map((link) => link.label)).toEqual([
+      "Dharma",
+      "Practice",
+      "example.org",
+    ]);
+    expect(links?.[1]?.href).toMatch(
+      /^\/categories\/dharma-\w+\?subcategory=practice-\w+$/,
+    );
+  });
+
   it("imports ordered assets and exact, unambiguous audio references", () => {
     const warn = vi.fn();
     const series = readSheetMedia(
@@ -84,7 +222,7 @@ describe("worksheet multimedia", () => {
         [
           row(...revised),
           row("Public segment", intro, "", "Mixed", "One (featured)"),
-          row("Other segment", photo, "", "Mixed (featured)", "Two"),
+          row("Other segment", photo, "", "Mixed (hidden)", "Two"),
           row(
             "Hidden segment",
             photo,

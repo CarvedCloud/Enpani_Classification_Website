@@ -24,9 +24,10 @@ export default async function ReadReflectPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const query = resolveSearchQuery(params);
   const catalogue = await catalogueRepository.getAll();
   const articles = catalogue.filter(isReadable);
+  const facets = buildSearchFacetOptions(articles);
+  const query = resolveSearchQuery(params, facets);
   const errors = searchValidationErrors(query);
   const results = errors.length ? [] : searchAudios(articles, query);
   const page = Array.isArray(params.page) ? params.page[0] : params.page;
@@ -44,7 +45,7 @@ export default async function ReadReflectPage({
       </header>
       <section className="search-section" aria-label="Search written content">
         <SearchControls
-          facets={buildSearchFacetOptions(articles)}
+          facets={facets}
           query={query}
           action="/read-reflect"
           errors={errors}

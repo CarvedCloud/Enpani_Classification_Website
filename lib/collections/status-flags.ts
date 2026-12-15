@@ -16,7 +16,7 @@ export function takeStatusFlags<F extends string>(
     found.add(flag);
     text = text.slice(0, match.index).trimEnd();
   }
-  return { text, flags: found, issue: malformed || found.size > 1 };
+  return { text, flags: found, malformed, issue: malformed || found.size > 1 };
 }
 
 /** Split a balanced trailing group without changing interior punctuation. */

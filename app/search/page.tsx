@@ -47,8 +47,9 @@ function resultHeading(query: ResolvedSearchQuery): string {
 
 export default async function SearchPage({ searchParams }: SearchPageProps) {
   const rawSearchParams = await searchParams;
-  const query = resolveSearchQuery(rawSearchParams);
   const catalogue = await catalogueRepository.getAll();
+  const facets = buildSearchFacetOptions(catalogue);
+  const query = resolveSearchQuery(rawSearchParams, facets);
   const errors = searchValidationErrors(query);
   const results = errors.length ? [] : searchAudios(catalogue, query);
   const pagination = paginateAudios(results, firstValue(rawSearchParams.page));
@@ -64,11 +65,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       </header>
 
       <section className="search-section" aria-label="Search and filters">
-        <SearchControls
-          facets={buildSearchFacetOptions(catalogue)}
-          query={query}
-          errors={errors}
-        />
+        <SearchControls facets={facets} query={query} errors={errors} />
       </section>
 
       <section

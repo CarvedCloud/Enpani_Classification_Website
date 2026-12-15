@@ -11,13 +11,11 @@ export function JourneyPlayback({
   entries,
   label,
   part = false,
-  preview = false,
   buttonLabel,
 }: {
   entries: QueueEntry[];
   label: string;
   part?: boolean;
-  preview?: boolean;
   buttonLabel?: string;
 }) {
   const { playJourney } = useAudioPlayer();
@@ -34,7 +32,7 @@ export function JourneyPlayback({
         type="button"
         className="audio-play-button"
         disabled={!available}
-        onClick={() => playJourney(entries, label, preview)}
+        onClick={() => playJourney(entries, label)}
       >
         {buttonLabel ?? (part ? "Play This Part" : "Play Entire Journey")}
       </button>
@@ -45,11 +43,9 @@ export function JourneyPlayback({
 export function JourneyAudioStatus({
   audio,
   partName,
-  preview = false,
 }: {
   audio: PublicAudio;
   partName?: string;
-  preview?: boolean;
 }) {
   const { currentAudio, currentPartName, status, playJourney } =
     useAudioPlayer();
@@ -68,7 +64,7 @@ export function JourneyAudioStatus({
         className="journey-single-play"
         type="button"
         disabled={!supportedSources(audio).length}
-        onClick={() => playJourney([{ audio, partName }], audio.title, preview)}
+        onClick={() => playJourney([{ audio, partName }], audio.title)}
       >
         Play EnPani
       </button>

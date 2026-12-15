@@ -2,7 +2,14 @@ import { takeStatusFlags } from "@/lib/collections/status-flags";
 import type { GoogleSheetValues } from "@/lib/data/mappers/google-sheet-values";
 import type { ImportedAudio } from "@/lib/domain/audio";
 
-const markers = ["featured", "hidden", "new", "ongoing"] as const;
+const markers = [
+  "featured",
+  "hidden",
+  "new",
+  "ongoing",
+  "introductory",
+  "sequential",
+] as const;
 export const mediaKey = (text: string) =>
   text.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 const referenceKey = (text: string) =>
@@ -12,6 +19,18 @@ const list = (text: string) =>
     .split(/[,\r\n]+/)
     .map(referenceKey)
     .filter(Boolean);
+function referenceList(text: string) {
+  return text.split(/[,\r\n]+/).flatMap((value) => {
+    const parsed = takeStatusFlags(value.normalize("NFKC"), [
+      ...markers,
+      "primary",
+    ] as const);
+    const key = mediaKey(parsed.text);
+    return key
+      ? [{ key, primary: parsed.flags.has("primary") && !parsed.malformed }]
+      : [];
+  });
+}
 export const mediaMappingKey = (group: string, subgroup: string) =>
   `${group}\0${subgroup}`;
 
@@ -23,14 +42,18 @@ export function readMediaReferences(
   const columns = header.map((entry) => mediaKey(String(entry ?? "")));
   const categoryColumn = columns.indexOf("special category");
   const referenceColumn = columns.indexOf("special reference");
-  const mappings = new Map<string, Set<string>>();
+  const mappings = new Map<string, Map<string, boolean>>();
   if (categoryColumn < 0 || referenceColumn < 0) return mappings;
 
-  const add = (group: string, references: string[], id: string) => {
+  const add = (
+    group: string,
+    references: ReturnType<typeof referenceList>,
+    id: string,
+  ) => {
     for (const reference of references) {
-      const key = mediaMappingKey(group, reference);
-      const ids = mappings.get(key) ?? new Set<string>();
-      ids.add(id);
+      const key = mediaMappingKey(group, reference.key);
+      const ids = mappings.get(key) ?? new Map<string, boolean>();
+      ids.set(id, reference.primary || ids.get(id) === true);
       mappings.set(key, ids);
     }
   };
@@ -40,22 +63,24 @@ export function readMediaReferences(
     const categories = [...new Set(list(String(row[categoryColumn] ?? "")))];
     const references = String(row[referenceColumn] ?? "").trim();
     if (!categories.length || !references) continue;
+    const blocks = references.split(/[;\r\n]+/).filter((block) => block.trim());
     if (categories.length === 1) {
-      // A single category can also use the explicit syntax.
-      const [left, right] = splitBlock(references);
       const group = categories[0]!;
-      add(
-        group,
-        list(referenceKey(left) === group ? right : references),
-        audio.id,
-      );
+      for (const block of blocks) {
+        const [left, right] = splitBlock(block);
+        add(
+          group,
+          referenceList(referenceKey(left) === group ? right : block),
+          audio.id,
+        );
+      }
       continue;
     }
     let issue = false;
-    for (const block of references.split(/[;\r\n]+/).filter((s) => s.trim())) {
+    for (const block of blocks) {
       const [name, value] = splitBlock(block);
       const group = referenceKey(name);
-      const keys = list(value);
+      const keys = referenceList(value);
       if (!categories.includes(group) || !keys.length) {
         issue = true;
         continue;

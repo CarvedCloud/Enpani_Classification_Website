@@ -1,9 +1,12 @@
+"use client";
+
 import type { Route } from "next";
 import Link from "next/link";
-import { PreviewSearchForm } from "@/components/preview/preview-access";
-import type {
-  SearchFacetOptions,
-  ResolvedSearchQuery,
+import { useState } from "react";
+import {
+  searchSubcategories,
+  type SearchFacetOptions,
+  type ResolvedSearchQuery,
 } from "@/lib/search/catalogue-search";
 
 type SearchControlsProps = {
@@ -18,16 +21,23 @@ function FilterSelect({
   label,
   options,
   value,
+  onChange,
 }: {
   id: keyof Pick<ResolvedSearchQuery, "mainCategory" | "subcategory">;
   label: string;
   options: string[];
   value?: string;
+  onChange: (value: string) => void;
 }) {
   return (
     <label className="search-filter-label" htmlFor={`search-${id}`}>
       <span>{label}</span>
-      <select id={`search-${id}`} name={id} defaultValue={value ?? ""}>
+      <select
+        id={`search-${id}`}
+        name={id}
+        value={value ?? ""}
+        onChange={(event) => onChange(event.target.value)}
+      >
         <option value="">All</option>
         {options.map((option) => (
           <option key={option} value={option}>
@@ -39,12 +49,25 @@ function FilterSelect({
   );
 }
 
-export function SearchControls({
+export function SearchControls(props: SearchControlsProps) {
+  return (
+    <SearchForm
+      key={`${props.action}:${JSON.stringify(props.query)}`}
+      {...props}
+    />
+  );
+}
+
+function SearchForm({
   facets,
   query,
   action = "/search",
   errors = [],
 }: SearchControlsProps) {
+  const [category, setCategory] = useState(query.mainCategory ?? "");
+  const [subcategory, setSubcategory] = useState(query.subcategory ?? "");
+  const subcategoriesFor = (value: string) =>
+    searchSubcategories(facets, value);
   const advancedActive = Boolean(query.numberFrom || query.numberTo);
   const fields = (
     <>
@@ -67,13 +90,19 @@ export function SearchControls({
           id="mainCategory"
           label="Main Category"
           options={facets.mainCategories}
-          value={query.mainCategory}
+          value={category}
+          onChange={(value) => {
+            setCategory(value);
+            if (!subcategoriesFor(value).includes(subcategory))
+              setSubcategory("");
+          }}
         />
         <FilterSelect
           id="subcategory"
           label="Subcategory"
-          options={facets.subcategories}
-          value={query.subcategory}
+          options={subcategoriesFor(category)}
+          value={subcategory}
+          onChange={setSubcategory}
         />
         <label className="search-filter-label" htmlFor="search-sort">
           <span>Sort</span>
@@ -127,13 +156,8 @@ export function SearchControls({
       </Link>
     </>
   );
-  const key = `${action}:${JSON.stringify(query)}`;
-  return action === "/search" ? (
-    <PreviewSearchForm key={key} className="search-controls" action={action}>
-      {fields}
-    </PreviewSearchForm>
-  ) : (
-    <form key={key} className="search-controls" action={action} method="get">
+  return (
+    <form className="search-controls" action={action} method="get">
       {fields}
     </form>
   );

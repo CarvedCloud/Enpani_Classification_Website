@@ -5,6 +5,7 @@ import { liveLibraryRepository } from "@/lib/data/live-library-repository";
 import { NewJourneys } from "@/components/collections/new-journeys";
 import { FeaturedVideos } from "@/components/videos/video-gallery";
 import { FeaturedMedia } from "@/components/videos/media-directory";
+import { DiscoursesInvitation } from "@/components/layout/discourses-invitation";
 
 export default async function HomePage() {
   const {
@@ -142,6 +143,7 @@ export default async function HomePage() {
           </article>
         </div>
       </section>
+      <DiscoursesInvitation />
     </main>
   );
 }

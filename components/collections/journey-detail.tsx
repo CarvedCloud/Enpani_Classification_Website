@@ -19,11 +19,9 @@ const audioCount = (count: number) =>
 export function JourneyDetail({
   collection,
   catalogue,
-  preview = false,
 }: {
   collection: Collection;
   catalogue: readonly PublicAudio[];
-  preview?: boolean;
 }) {
   const status = collection.status ?? (collection.isNew ? "new" : "regular");
   const badge = journeyBadge[status];
@@ -39,12 +37,7 @@ export function JourneyDetail({
       <nav className="breadcrumbs" aria-label="Breadcrumb">
         <Link href="/">Home</Link>
         <span aria-hidden="true">/</span>
-        <Link
-          href={preview ? "/private-preview#hidden-journeys" : "/collections"}
-          prefetch={preview ? false : undefined}
-        >
-          {preview ? "Hidden Curated Journeys" : "Collections"}
-        </Link>
+        <Link href="/collections">Collections</Link>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{collection.name}</span>
       </nav>
@@ -56,11 +49,6 @@ export function JourneyDetail({
           <p className="collection-subtitle">{collection.subtitle}</p>
         ) : null}
         <JourneyStatusMarker label={badge} />
-        {preview && (
-          <p className="catalogue-intro">
-            Unpublished journey · read-only preview
-          </p>
-        )}
         {message && <p className="catalogue-intro">{message}</p>}
         {collection.description ? (
           <p className="catalogue-intro">{collection.description}</p>
@@ -69,7 +57,6 @@ export function JourneyDetail({
         {mapped > 0 && (
           <JourneyPlayback
             label={collection.name}
-            preview={preview}
             entries={parts.flatMap(({ part, audios }) =>
               audios.map((audio) => ({
                 audio: toPlaybackAudio(audio),
@@ -121,7 +108,6 @@ export function JourneyDetail({
               <JourneyPlayback
                 label={`${collection.name} · ${part.name}`}
                 part
-                preview={preview}
                 entries={audios.map((audio) => ({
                   audio: toPlaybackAudio(audio),
                   partName: part.name,
@@ -141,7 +127,6 @@ export function JourneyDetail({
                 showTaxonomy
                 showReadingLinks
                 journeyPartName={part.name}
-                previewJourney={preview}
               />
             ) : (
               <p className="empty-state">

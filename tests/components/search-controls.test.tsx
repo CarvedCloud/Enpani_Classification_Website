@@ -1,14 +1,62 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { SearchControls } from "@/components/search/search-controls";
+import { resolveSearchQuery } from "@/lib/search/catalogue-search";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 describe("SearchControls", () => {
+  it("treats inherited object keys in a public query as unknown categories", () => {
+    expect(
+      resolveSearchQuery(
+        { mainCategory: "__proto__", subcategory: "Practice" },
+        {
+          mainCategories: ["Dharma"],
+          subcategories: ["Practice"],
+          subcategoriesByMainCategory: { Dharma: ["Practice"] },
+        },
+      ).subcategory,
+    ).toBeUndefined();
+  });
+  it("updates dependent subcategories and clears an incompatible selection", () => {
+    render(
+      <SearchControls
+        facets={{
+          mainCategories: ["Festivals", "Dharma"],
+          subcategories: ["Pongal", "Practice"],
+          subcategoriesByMainCategory: {
+            Festivals: ["Pongal"],
+            Dharma: ["Practice"],
+          },
+        }}
+        query={{
+          query: "",
+          mainCategory: "Festivals",
+          subcategory: "Pongal",
+          sort: "relevance",
+        }}
+      />,
+    );
+    expect(
+      screen.queryByRole("option", { name: "Practice" }),
+    ).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Main Category"), {
+      target: { value: "Dharma" },
+    });
+    expect(screen.getByLabelText("Subcategory")).toHaveValue("");
+    expect(screen.getByRole("option", { name: "Practice" })).toBeVisible();
+    expect(
+      screen.queryByRole("option", { name: "Pongal" }),
+    ).not.toBeInTheDocument();
+  });
   it("keeps advanced number ranges without date controls or notices", () => {
     render(
       <SearchControls
-        facets={{ mainCategories: [], subcategories: [] }}
+        facets={{
+          mainCategories: [],
+          subcategories: [],
+          subcategoriesByMainCategory: {},
+        }}
         query={{
           query: "",
           sort: "relevance",
@@ -35,6 +83,7 @@ describe("SearchControls", () => {
         facets={{
           mainCategories: ["Festivals"],
           subcategories: ["Pongal"],
+          subcategoriesByMainCategory: { Festivals: ["Pongal"] },
         }}
         query={{
           query: "dharma",
