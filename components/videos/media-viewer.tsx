@@ -103,6 +103,9 @@ export function MediaViewer({ asset }: { asset: MediaAsset }) {
   const [error, setError] = useState("");
   const image = asset.kind === "image";
   const playable = asset.kind === "mp4" || !!asset.embed;
+  const ratio =
+    nativeRatio ?? (asset.kind === "youtube" ? asset.aspectRatio : undefined);
+  const portrait = ratio ? ratio < 1 : asset.portrait;
 
   useEffect(() => {
     const current = modal.current;
@@ -222,10 +225,10 @@ export function MediaViewer({ asset }: { asset: MediaAsset }) {
             <div
               ref={stage}
               className="media-stage"
-              data-portrait={asset.portrait || undefined}
+              data-portrait={portrait || undefined}
               style={
-                nativeRatio
-                  ? ({ "--media-ratio": nativeRatio } as CSSProperties)
+                ratio
+                  ? ({ "--media-ratio": ratio } as CSSProperties)
                   : undefined
               }
             >
@@ -257,7 +260,7 @@ export function MediaViewer({ asset }: { asset: MediaAsset }) {
                 <iframe
                   src={asset.embed}
                   title={asset.title}
-                  className={asset.portrait ? "portrait-player" : undefined}
+                  className={portrait ? "portrait-player" : undefined}
                   allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                   referrerPolicy="strict-origin-when-cross-origin"
                   allowFullScreen

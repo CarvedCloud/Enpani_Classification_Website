@@ -237,7 +237,7 @@ function workbook() {
       },
       {
         AY: "Introduction fixture (introductory)",
-        AZ: "https://youtu.be/FFFFFFFFFFF",
+        AZ: "https://www.youtube.com/watch?v=jb6QFHVHSok&utm_source=fixture",
         BB: "Margazhi with Andal",
       },
       {
@@ -267,6 +267,13 @@ globalThis.fetch = (input, options) => {
   const url = new URL(
     typeof input === "string" || input instanceof URL ? input : input.url,
   );
+  if (url.origin === "https://www.youtube.com" && url.pathname === "/oembed") {
+    return Promise.resolve(Response.json(
+      url.searchParams.get("url") === "https://www.youtube.com/shorts/jb6QFHVHSok"
+        ? { width: 113, height: 200 }
+        : { width: 200, height: 113 },
+    ));
+  }
   return url.hostname === "docs.google.com" && url.pathname.endsWith("/export")
     ? Promise.resolve(workbook())
     : original(input, options);

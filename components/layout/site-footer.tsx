@@ -24,16 +24,6 @@ export function SiteFooter({ syncedAt }: { syncedAt?: string }) {
         </div>
         <div className="footer-notices">
           <p>
-            <a
-              className="footer-link"
-              href={OFFICIAL_DISCOURSES_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Swami&apos;s Official Discourses Website
-            </a>
-          </p>
-          <p>
             Disclaimer: This is an independent, personal initiative, not
             officially affiliated with or endorsed by Velukkudi Discourses or
             its associated organisations.
@@ -49,4 +39,3 @@ export function SiteFooter({ syncedAt }: { syncedAt?: string }) {
     </footer>
   );
 }
-import { OFFICIAL_DISCOURSES_URL } from "@/lib/site-config";

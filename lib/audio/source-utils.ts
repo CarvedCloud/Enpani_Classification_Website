@@ -28,10 +28,9 @@ export function getYouTubeSources(
   return audio.sources.filter((source) => source.kind === "youtube");
 }
 
-/** Converts supported supplied YouTube links into privacy-enhanced embed URLs. */
-export function getYouTubeEmbedUrl(source: AudioSource): string | undefined {
+export function getYouTubeVideoId(value: string): string | undefined {
   try {
-    const url = new URL(source.url);
+    const url = new URL(value);
     const hostname = url.hostname.replace(/^www\./, "").toLowerCase();
     let videoId: string | null = null;
 
@@ -51,11 +50,17 @@ export function getYouTubeEmbedUrl(source: AudioSource): string | undefined {
     }
 
     return videoId && /^[A-Za-z0-9_-]{11}$/.test(videoId)
-      ? `https://www.youtube-nocookie.com/embed/${videoId}`
+      ? videoId
       : undefined;
   } catch {
     return undefined;
   }
+}
+
+/** Converts supported supplied YouTube links into privacy-enhanced embed URLs. */
+export function getYouTubeEmbedUrl(source: AudioSource): string | undefined {
+  const videoId = getYouTubeVideoId(source.url);
+  if (videoId) return `https://www.youtube-nocookie.com/embed/${videoId}`;
 }
 
 export function formatDuration(seconds: number): string {

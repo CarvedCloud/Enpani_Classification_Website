@@ -113,3 +113,30 @@ this release). That snapshot importer accepts both header layouts; dedicated
 multimedia and mapping pages will be unavailable until the newer release is
 restored. Rollback doesn't edit the worksheet. To restore automatic Production
 promotion, undo rollback in Vercel after verifying the replacement build.
+
+## 15 December follow-up: portrait videos and invitation
+
+Paste YouTube watch, Shorts, or youtu.be links directly into the existing
+AZ **Media Links** column. Public YouTube media use the same
+privacy-enhanced iframe regardless of link format. During a successful
+workbook import, a bounded server-side lookup asks YouTube's public oEmbed
+endpoint for the canonical Shorts URL. That form reported portrait dimensions
+for the Margazhi video even when the Sheet supplied its watch URL.
+Lookups are cached for up to a day. If metadata is unavailable, inconclusive
+or times out, a Shorts link defaults to 9:16 and other YouTube links to 16:9.
+Some portrait watch videos may still be indistinguishable from landscape
+videos using this metadata. No worksheet column or configuration is needed.
+
+The common viewer uses the same fitted player in normal, maximised and
+fullscreen modes. Resizing does not replace the iframe. YouTube's native
+fullscreen remains available where supported; the site shows its own
+fullscreen control only when the browser supports it. The original-platform
+link remains available if YouTube does not play in the browser.
+
+Home and About use the transparent flute PNG in the existing invitation.
+Its external button remains the official link; only the duplicate link in
+the shared footer was removed.
+
+Review the preview on a phone: open **Welcome to Margazhi!**, start playing,
+then try Maximise, Restore and YouTube's fullscreen button. Confirm that the
+caption text is readable and that closing the dialog stops the video.

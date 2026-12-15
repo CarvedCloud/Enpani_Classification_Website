@@ -11,6 +11,7 @@ export type VideoSource = {
   url: string;
   embed?: string;
   portrait?: boolean;
+  aspectRatio?: number;
 };
 export type SheetVideo = {
   id: string;

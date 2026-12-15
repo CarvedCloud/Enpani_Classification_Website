@@ -8,10 +8,10 @@ export function DiscoursesInvitation() {
       aria-labelledby="discourses-invitation-title"
     >
       <Image
-        src="/images/enpani-flute-peacock-feather.jpeg"
+        src="/images/enpani-flute-peacock-feather.png"
         alt=""
-        width={1600}
-        height={800}
+        width={1774}
+        height={887}
         sizes="(max-width: 480px) 128px, 176px"
       />
       <h2 className="section-heading" id="discourses-invitation-title">

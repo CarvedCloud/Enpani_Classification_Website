@@ -7,7 +7,7 @@ test.skip(
   "Requires the revised workbook fixture.",
 );
 
-test("portrait Maximise and Fullscreen resize the same embedded player", async ({
+test("Margazhi's watch URL Maximise and Fullscreen resize the same portrait player", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -15,13 +15,20 @@ test("portrait Maximise and Fullscreen resize the same embedded player", async (
     route.fulfill({ body: "embed fixture" }),
   );
   await page.goto(
-    `/watch-discover/festival-${nameHash("festival")}/4-10-${nameHash("4.10")}`,
+    `/watch-discover/margazhi-with-andal-${nameHash("margazhi with andal")}`,
   );
-  await page.getByRole("button", { name: "Play First festival · 2" }).click();
+  await page.getByRole("button", { name: "Play Introduction fixture" }).click();
   const viewer = page.getByRole("dialog");
   const frame = viewer.locator("iframe");
   await expect(frame).toBeVisible();
+  await expect(frame).toHaveAttribute(
+    "src",
+    "https://www.youtube-nocookie.com/embed/jb6QFHVHSok",
+  );
+  await expect(frame).toHaveAttribute("allowfullscreen", "");
   const before = (await frame.boundingBox())!;
+  expect(before.width / before.height).toBeCloseTo(9 / 16, 2);
+  expect(before.height).toBeGreaterThan(440);
   await frame.evaluate((element) =>
     element.setAttribute("data-test-player", "original"),
   );
@@ -34,6 +41,9 @@ test("portrait Maximise and Fullscreen resize the same embedded player", async (
   await expect
     .poll(async () => (await frame.boundingBox())?.width)
     .toBeGreaterThan(370);
+  const fullscreen = (await frame.boundingBox())!;
+  expect(fullscreen.width / fullscreen.height).toBeCloseTo(9 / 16, 2);
+  expect(fullscreen.height).toBeGreaterThan(655);
   await expect(frame).toHaveAttribute("data-test-player", "original");
   await page.evaluate(() => document.exitFullscreen?.());
   await viewer.getByRole("button", { name: "Restore", exact: true }).click();
@@ -150,6 +160,10 @@ test("featured cards, media order, viewer controls and mapped audio use the same
   await expect(
     page.getByRole("button", { name: "Play Fixture introduction" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Play Fixture introduction" }).click();
+  const landscape = (await viewer.locator("iframe").boundingBox())!;
+  expect(landscape.width / landscape.height).toBeCloseTo(16 / 9, 2);
+  await viewer.getByRole("button", { name: "Close video" }).click();
 });
 
 test("public series follows worksheet changes without exposing hidden entries", async ({

@@ -21,6 +21,7 @@ import { buildLiveCollections } from "@/lib/collections/live-collections";
 import { collectionDiagnostics } from "@/lib/collections/collection-diagnostics";
 import { readSheetVideos, type SheetVideo } from "@/lib/videos/sheet-videos";
 import { readSheetMedia, type SheetMedia } from "@/lib/videos/sheet-media";
+import { enrichYouTubeOrientation } from "@/lib/videos/youtube-orientation";
 import { publicLibraryProjection } from "./publication";
 
 export const LIVE_LIBRARY_CACHE_TAG = "enpani-live-library";
@@ -276,6 +277,7 @@ const loadLiveLibraryContent = createSnapshotLoader(async () => {
       .update(JSON.stringify(content))
       .digest("hex")
       .slice(0, 20);
+    await enrichYouTubeOrientation(content.media, content.videos);
     const diagnostics = collectionDiagnostics(
       content.collections,
       content.audios,

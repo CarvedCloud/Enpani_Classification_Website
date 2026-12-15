@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
 
-test("Home and About link to the official discourses in a separate tab", async ({
+test("Home and About show transparent invitation artwork without a redundant footer link", async ({
   page,
 }) => {
   for (const path of ["/", "/about"]) {
@@ -9,12 +9,23 @@ test("Home and About link to the official discourses in a separate tab", async (
     const invitation = page.getByRole("region", {
       name: "Continue Your Spiritual Journey",
     });
-    await expect(
-      invitation
-        .getByRole("img", { includeHidden: true })
-        .or(invitation.locator("img"))
-        .first(),
-    ).toBeVisible();
+    const artwork = invitation.locator("img");
+    await expect(artwork).toBeVisible();
+    await expect(artwork).toHaveAttribute(
+      "src",
+      /enpani-flute-peacock-feather\.png/,
+    );
+    await expect
+      .poll(async () =>
+        artwork.evaluate((image: HTMLImageElement) => {
+          if (!image.naturalWidth) return -1;
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d")!;
+          ctx.drawImage(image, 0, 0);
+          return ctx.getImageData(0, 0, 1, 1).data[3];
+        }),
+      )
+      .toBe(0);
     const button = invitation.getByRole("link", {
       name: /Explore More Discourses/,
     });
@@ -27,7 +38,13 @@ test("Home and About link to the official discourses in a separate tab", async (
       page
         .locator("footer")
         .getByRole("link", { name: "Swami's Official Discourses Website" }),
-    ).toHaveAttribute("target", "_blank");
+    ).toHaveCount(0);
+    await expect(page.locator("footer")).toContainText(
+      "Disclaimer: This is an independent",
+    );
+    await expect(page.locator("footer")).toContainText(
+      "May these divine audios",
+    );
   }
 });
 
