@@ -17,9 +17,6 @@ it.skipIf(!process.env.ENPANI_RECOVERY_WORKBOOK)(
     );
     expect(data.collections.length).toBeGreaterThan(5);
     expect(
-      data.videos.some((video) => video.groupKey === "library introduction"),
-    ).toBe(true);
-    expect(
       mediaIntroduction(publicMediaGroups(data.media.groups))?.assets.length,
     ).toBeGreaterThan(0);
     console.info(

@@ -319,6 +319,15 @@ export function locateMedia(
   subgroupSlug?: string,
 ) {
   const group = groups.find((entry) => entry.slug === groupSlug);
+  if (!group && !subgroupSlug && groupSlug === slug(legacyAboutName)) {
+    const moved = getAboutMedia(groups);
+    if (moved)
+      return {
+        group: moved.group,
+        item: moved.item,
+        isGroup: moved.group === moved.item,
+      };
+  }
   const item = subgroupSlug
     ? (group?.subgroups.find(({ slug }) => slug === subgroupSlug) ??
       group?.subgroups.find(({ aliases }) => aliases?.includes(subgroupSlug)))
@@ -398,7 +407,12 @@ export function featuredMediaAssets(groups: readonly MediaGroup[]) {
   );
 }
 
-export function mediaIntroduction(groups: readonly MediaGroup[]) {
+// Compatibility selectors apply only to the long-standing About access point.
+// Ordinary series introductions are always selected by AY markers.
+const legacyAboutName = "library introduction";
+const libraryGuidesName = "discover enpani audio library";
+
+function getAboutMedia(groups: readonly MediaGroup[]) {
   const publicGroups = publicMediaGroups(groups);
   for (const group of publicGroups) {
     const targeted = orderedMedia(
@@ -407,19 +421,43 @@ export function mediaIntroduction(groups: readonly MediaGroup[]) {
     );
     if (targeted.length)
       return {
-        ...targeted[0]!.item,
+        group,
+        item: targeted[0]!.item,
         assets: uniqueMediaAssets(targeted.map(({ asset }) => asset)),
       };
   }
-  // Compatibility for the previous About access point; series introductions
-  // are selected independently by AY markers, never by these legacy labels.
+  const isVideo = (asset: MediaAsset) => asset.kind === "mp4" || !!asset.embed;
   for (const group of publicGroups) {
     const named = group.subgroups.find(
       (item) =>
-        mediaKey(item.name) === "library introduction" && item.assets.length,
+        mediaKey(item.name) === legacyAboutName && item.assets.some(isVideo),
     );
-    if (named) return named;
-    if (mediaKey(group.name) === "library introduction")
-      return [group, ...group.subgroups].find((item) => item.assets.length);
+    const item =
+      named ??
+      (mediaKey(group.name) === legacyAboutName
+        ? [group, ...group.subgroups].find((entry) =>
+            entry.assets.some(isVideo),
+          )
+        : undefined);
+    if (item) return { group, item, assets: item.assets.filter(isVideo) };
   }
+  for (const group of publicGroups) {
+    const item = group.subgroups.find(
+      (entry) =>
+        mediaKey(entry.name) === libraryGuidesName &&
+        entry.assets.some(isVideo),
+    );
+    if (!item) continue;
+    const choices = item.assets.filter(isVideo);
+    const intro =
+      choices.find((asset) => asset.introductory) ??
+      choices.find((asset) => !asset.featured) ??
+      choices[0]!;
+    return { group, item, assets: [intro] };
+  }
+}
+
+export function mediaIntroduction(groups: readonly MediaGroup[]) {
+  const match = getAboutMedia(groups);
+  return match ? { ...match.item, assets: match.assets } : undefined;
 }

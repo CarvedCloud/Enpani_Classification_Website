@@ -36,6 +36,37 @@ const audios = [
 ];
 
 describe("worksheet multimedia", () => {
+  it("keeps About and the old intro route when the introduction moves into the library guides", () => {
+    const data = readSheetMedia(
+      [
+        row(...revised),
+        row(
+          "First guide video (with a subtitle)",
+          intro,
+          "",
+          "EnPani Audio Library",
+          "Discover EnPani Audio Library",
+        ),
+        row(
+          "A tutorial (featured)",
+          reel,
+          "",
+          "EnPani Audio Library",
+          "Discover EnPani Audio Library",
+        ),
+      ],
+      [],
+      [],
+    );
+    expect(
+      mediaIntroduction(data.groups)?.assets.map(({ url }) => url),
+    ).toEqual([intro]);
+    expect(
+      locateMedia(publicMediaGroups(data.groups), "library-introduction-vgps0s")
+        ?.item.name,
+    ).toBe("Discover EnPani Audio Library");
+  });
+
   it("preserves a moved About introduction through an explicit AY and BD placement", () => {
     const data = readSheetMedia(
       [
