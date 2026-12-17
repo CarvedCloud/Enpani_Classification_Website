@@ -5,15 +5,15 @@ import { AudioList } from "@/components/taxonomy/audio-list";
 import { toPlaybackAudio } from "@/lib/audio/source-utils";
 import type { PublicAudio } from "@/lib/domain/audio";
 import {
-  assetKey,
   groupIsNew,
   itemIsNew,
   mediaHref,
-  prominentMedia,
+  seriesOverview,
   type MediaGroup,
   type MediaItem,
 } from "@/lib/videos/sheet-media";
 import { seriesPresentation } from "@/lib/videos/series-presentation";
+import { mediaLabels } from "@/lib/videos/media-labels";
 import { MediaAssets, MediaCard, MediaRelatedLinks } from "./media-directory";
 
 export function MediaDetail({
@@ -31,13 +31,16 @@ export function MediaDetail({
   const previous = index > 0 ? group.subgroups[index - 1] : undefined;
   const next = index >= 0 ? group.subgroups[index + 1] : undefined;
   const presentation = seriesPresentation(group.name);
-  const prominent = isGroup ? prominentMedia(group) : [];
-  const prominentKeys = new Set(prominent.map(assetKey));
-  const ordinaryAssets = isGroup
-    ? item.assets.filter((asset) => !prominentKeys.has(assetKey(asset)))
-    : item.assets;
-  const thematic = group.subgroups.filter((child) => !child.sequential);
-  const sequential = group.subgroups.filter((child) => child.sequential);
+  const overview = isGroup ? seriesOverview(group) : undefined;
+  const ordinaryAssets = overview?.ordinary ?? item.assets;
+  const thematic =
+    overview?.topics.filter(({ item }) => !item.sequential) ?? [];
+  const sequential =
+    overview?.topics.filter(({ item }) => item.sequential) ?? [];
+  const hasImages = ordinaryAssets.some((asset) => asset.kind === "image");
+  const hasVideos = ordinaryAssets.some(
+    (asset) => asset.kind === "mp4" || !!asset.embed,
+  );
   const subtitle =
     (isGroup ? presentation.subtitle : undefined) ??
     (isGroup || !item.assets.length ? item.subtitle : undefined);
@@ -69,7 +72,7 @@ export function MediaDetail({
         <Link href="/">Home</Link>
         <span aria-hidden="true">/</span>
         <Link href="/watch-discover" prefetch={false}>
-          Watch &amp; Discover
+          {mediaLabels.directory}
         </Link>
         <span aria-hidden="true">/</span>
         {!isGroup && (
@@ -83,7 +86,7 @@ export function MediaDetail({
         <span aria-current="page">{item.name}</span>
       </nav>
       <header className="collection-header">
-        <p className="eyebrow">{isGroup ? "Media series" : group.name}</p>
+        <p className="eyebrow">{isGroup ? mediaLabels.series : group.name}</p>
         <h1 className="catalogue-title">{item.name}</h1>
         {subtitle && <p className="collection-subtitle">{subtitle}</p>}
         {isGroup && presentation.signature && (
@@ -102,15 +105,15 @@ export function MediaDetail({
           }
         />
       </header>
-      {prominent.length > 0 && (
+      {!!overview?.prominent.length && (
         <section
           className="video-directory-section"
           aria-labelledby="media-series-intro"
         >
           <h2 className="section-heading" id="media-series-intro">
-            Featured &amp; introductory media
+            {mediaLabels.beginning}
           </h2>
-          <MediaAssets assets={prominent} />
+          <MediaAssets overview={{ group, entries: overview.prominent }} />
         </section>
       )}
       {isGroup &&
@@ -140,9 +143,14 @@ export function MediaDetail({
                     : "library-video-grid series-subgroup-grid"
                 }
               >
-                {entries.map((child) => (
+                {entries.map(({ item: child, ...preview }) => (
                   <li key={child.slug}>
-                    <MediaCard group={group} item={child} compact={compact} />
+                    <MediaCard
+                      group={group}
+                      item={child}
+                      compact={compact}
+                      {...preview}
+                    />
                   </li>
                 ))}
               </ol>
@@ -155,7 +163,15 @@ export function MediaDetail({
           aria-labelledby="media-assets"
         >
           <h2 className="section-heading" id="media-assets">
-            Watch &amp; view
+            {hasVideos
+              ? hasImages
+                ? "Videos & Images"
+                : "Watch Video"
+              : hasImages
+                ? ordinaryAssets.length === 1
+                  ? "View Image"
+                  : "View Images"
+                : "Multimedia"}
           </h2>
           <MediaAssets assets={ordinaryAssets} />
         </section>
@@ -174,7 +190,7 @@ export function MediaDetail({
               partName: item.name,
             }))}
             label={item.title}
-            buttonLabel="Play All Enpanis"
+            buttonLabel="Play All EnPanis"
           />
           {[
             { title: primaryLabel, audios: primary, start: 1 },
@@ -209,7 +225,7 @@ export function MediaDetail({
           aria-labelledby="media-related"
         >
           <h2 className="section-heading" id="media-related">
-            Explore Related Topics
+            {mediaLabels.related}
           </h2>
           <MediaRelatedLinks links={topics} />
         </section>

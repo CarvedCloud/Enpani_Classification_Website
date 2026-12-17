@@ -333,9 +333,42 @@ input {
 }
 
 .media-series-list a,
-.media-related-links a,
 .media-pagination a {
   color: var(--enpani-maroon);
+}
+
+.media-related-links {
+  display: grid;
+  justify-items: start;
+  gap: 0.2rem;
+  margin: 0.45rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.media-related-links a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.45rem;
+  color: #234f94;
+  overflow-wrap: anywhere;
+}
+
+.media-related-label {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.media-related-links svg {
+  flex: 0 0 auto;
+}
+
+.media-topic-link {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
 
 .media-pagination {
@@ -538,6 +571,9 @@ input {
   width: min(23rem, calc(100vw - 1.5rem));
   grid-template-columns: minmax(0, 1fr);
 }
+.library-mega-menu.two-panels {
+  height: min(25rem, var(--menu-height, calc(100svh - 8rem)));
+}
 .library-mega-menu :is(.category-menu-main, .category-menu-subcategories) {
   max-height: min(25rem, var(--menu-height, calc(100svh - 8rem)));
 }
@@ -548,8 +584,21 @@ input {
   overflow-wrap: anywhere;
   gap: 0.5rem;
 }
-.library-mega-menu :is(.journey-new-badge, .journey-status-text) {
-  flex-shrink: 0;
+.nav-item-label {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+.nav-item-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nav-item-label :is(.journey-new-badge, .journey-status-text) {
+  flex: none;
+  align-self: baseline;
+  white-space: nowrap;
 }
 .drawer-overlay {
   position: fixed;
@@ -637,9 +686,6 @@ input {
 .drawer-view-all:focus-visible {
   outline: 2px solid var(--enpani-gold);
   outline-offset: -2px;
-}
-.drawer-item .journey-new-badge {
-  margin-left: 0.5rem;
 }
 .collection-part {
   scroll-margin-top: 7rem;
@@ -756,6 +802,8 @@ input {
 
 .category-menu-list {
   display: grid;
+  align-content: start;
+  scrollbar-gutter: stable;
   min-height: 0;
   max-height: 17rem;
   flex: 1;
@@ -1978,9 +2026,6 @@ summary:focus-visible {
 }
 .journey-status-text[data-journey-status="progress"] {
   color: var(--enpani-gold);
-}
-.drawer-item .journey-status-text {
-  margin-inline-start: 0.4rem;
 }
 .new-journeys-section {
   max-width: 90rem;

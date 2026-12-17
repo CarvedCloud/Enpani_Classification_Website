@@ -140,3 +140,34 @@ the shared footer was removed.
 Review the preview on a phone: open **Welcome to Margazhi!**, start playing,
 then try Maximise, Restore and YouTube's fullscreen button. Confirm that the
 caption text is readable and that closing the dialog stops the video.
+
+## 17 December follow-up: Glimpses of Wisdom
+
+The public section is now **Glimpses of Wisdom**. Existing `/watch-discover`
+links still work. On a series overview, the **Begin Your Journey** section
+shows each promoted asset once and links to its topic on the same card.
+The dedicated topic still carries all its distinct media and mapped EnPanis.
+Changing an AY item from `(featured)` to `(introductory)` keeps it in
+this section without making it a homepage highlight or giving it a NEW badge
+on its own. An independently featured parent or subgroup keeps its own
+promotion. Hidden content still takes precedence.
+
+In BD **Related Content Link**, put each related destination on its own line.
+For a public external link with a custom label use
+`Display Title | https://example.org/discourse`. Plain HTTPS links and
+`Category:`, `Subcategory: Main > Sub`, and `Collection:` references still
+work. **Explore Further** preserves worksheet order, lists each resolved
+destination once, and opens external links in a new tab. Website references
+to missing or unpublished content are not shown.
+
+Counts use `N EnPanis · M available to play`. The first number includes
+mapped recordings without supported media; the second counts recordings
+with a source supported by the player. A recording repeated across a journey
+counts once in the total, but the authored playback sequence is unchanged.
+
+The GitHub `main` branch deploys to Vercel Production. Verify the old URL,
+the homepage highlights, the Margazhi topic and About introduction, and
+open a collection and a search result after deployment. If a rollback is
+needed, use [Vercel Instant Rollback](https://vercel.com/docs/instant-rollback)
+and choose the preceding production deployment (commit `4df1178` if
+rolling back this release). No worksheet data is touched by that rollback.

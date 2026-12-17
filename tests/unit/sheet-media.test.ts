@@ -179,7 +179,20 @@ describe("worksheet multimedia", () => {
           "",
           "Series",
           "01",
-          "Category: Dharma\nSubcategory: Dharma > Practice\nCategory: Missing\nhttps://example.org/a,b\nhttps://example.org/a,b",
+          [
+            "Category: Dharma",
+            "Subcategory: Dharma > Practice",
+            "Category: Missing",
+            "Discourse, with introduction | https://example.org/a,b",
+            "https://example.org/a,b",
+            "https://example.net/plain",
+            "Collection: A title, not an internal reference | https://example.net/talk",
+            "Invalid scheme | javascript:alert(1)",
+            "Not public | https://enpani-classification-website.vercel.app/private-preview",
+            "Credentials | https://user@example.net/",
+            "Not a full URL | https:example.net/incomplete",
+            "Unsafe path | https://example.net/bad\\path",
+          ].join("\n"),
         ),
       ],
       [],
@@ -197,11 +210,17 @@ describe("worksheet multimedia", () => {
     expect(links?.map((link) => link.label)).toEqual([
       "Dharma",
       "Practice",
-      "example.org",
+      "Discourse, with introduction",
+      "example.net",
+      "Collection: A title, not an internal reference",
     ]);
     expect(links?.[1]?.href).toMatch(
       /^\/categories\/dharma-\w+\?subcategory=practice-\w+$/,
     );
+    expect(links?.[2]).toEqual({
+      href: "https://example.org/a,b",
+      label: "Discourse, with introduction",
+    });
   });
 
   it("imports ordered assets and exact, unambiguous audio references", () => {

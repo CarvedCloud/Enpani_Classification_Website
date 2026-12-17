@@ -48,7 +48,7 @@ it("builds ordered journeys, anchored parts, readable articles, and numeric arri
     "Collections",
     "Read & Reflect",
     "New Arrivals",
-    "Watch & Discover",
+    "Glimpses of Wisdom",
     "About",
   ]);
   expect(menu[2]?.children?.[0]).toMatchObject({

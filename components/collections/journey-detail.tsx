@@ -2,6 +2,7 @@ import Link from "next/link";
 import { JourneyPlayback } from "@/components/collections/journey-playback";
 import { JourneyStatusMarker } from "@/components/collections/journey-status-marker";
 import { toPlaybackAudio } from "@/lib/audio/source-utils";
+import { playbackCounts } from "@/lib/audio/playback-session";
 import { AudioList } from "@/components/taxonomy/audio-list";
 import { resolveCollectionParts } from "@/lib/collections/collection-service";
 import {
@@ -10,11 +11,6 @@ import {
 } from "@/lib/collections/journey-status";
 import type { Collection } from "@/lib/domain/collection";
 import type { PublicAudio } from "@/lib/domain/audio";
-
-const audioCount = (count: number) =>
-  count
-    ? count + (count === 1 ? " mapped EnPani" : " mapped EnPanis")
-    : "Coming Soon";
 
 export function JourneyDetail({
   collection,
@@ -81,7 +77,7 @@ export function JourneyDetail({
             <li key={part.id} value={part.sortOrder}>
               <a href={`#part-${part.id}`}>{part.name}</a>
               {" · "}
-              {audioCount(audios.length)}
+              {audios.length ? playbackCounts(audios).label : "Coming Soon"}
             </li>
           ))}
         </ol>
@@ -99,11 +95,6 @@ export function JourneyDetail({
             <h2 id={`part-title-${part.id}`} className="section-heading">
               {part.name}
             </h2>
-            {audios.length > 0 && (
-              <p className="collection-part-count">
-                {audioCount(audios.length)}
-              </p>
-            )}
             {audios.length > 0 && (
               <JourneyPlayback
                 label={`${collection.name} · ${part.name}`}

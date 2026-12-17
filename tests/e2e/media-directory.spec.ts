@@ -7,6 +7,99 @@ test.skip(
   "Requires the revised workbook fixture.",
 );
 
+test("the Glimpses directory retains its old URL", async ({ page }) => {
+  await page.goto("/watch-discover");
+  await expect(page).toHaveTitle(/Glimpses of Wisdom/);
+  await expect(
+    page.getByRole("heading", { name: "Glimpses of Wisdom", exact: true }),
+  ).toBeVisible();
+});
+
+test("mapped totals include an EnPani even if its media is not available", async ({
+  page,
+}) => {
+  await page.goto(
+    `/watch-discover/festival-${nameHash("festival")}/4-10-${nameHash("4.10")}`,
+  );
+  await expect(page.getByText("2 EnPanis · 1 available to play")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Play All EnPanis", exact: true }),
+  ).toBeEnabled();
+});
+
+test("a prominent asset has one overview card that also links to its subgroup", async ({
+  page,
+}) => {
+  await page.goto(
+    `/watch-discover/margazhi-with-andal-${nameHash("margazhi with andal")}`,
+  );
+  const cardTitle = page.getByRole("heading", {
+    name: "Introduction fixture",
+    exact: true,
+  });
+  await expect(cardTitle).toHaveCount(1);
+  await expect(
+    page.getByText("A unique introduction summary", { exact: true }),
+  ).toHaveCount(1);
+  await page.getByRole("link", { name: "Explore Topic: Welcome" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Welcome" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "View Entire Series" }).click();
+  await page.getByRole("link", { name: /Thiruppavai 01/ }).click();
+  await expect(page.locator(".library-video-card h3")).toHaveText([
+    "Thiruppavai 01 Part 1",
+    "Thiruppavai 01 Part 2",
+  ]);
+});
+
+test("desktop menu geometry stays fixed when changing to a row with no submenu", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Desktop menu");
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/watch-discover");
+  const trigger = page.getByRole("button", {
+    name: /Glimpses of Wisdom/,
+  });
+  await trigger.hover();
+  const menu = page.locator("#menu-watch-discover");
+  await expect(menu).toBeVisible();
+  const first = menu.locator(".category-menu-row > a").first();
+  const solo = menu
+    .locator(".category-menu-row > a")
+    .filter({ hasText: "Solo Series" });
+  await first.focus();
+  const before = (await menu.boundingBox())!;
+  await solo.focus();
+  const after = (await menu.boundingBox())!;
+  expect(after.width).toBeCloseTo(before.width, 0);
+  expect(after.x).toBeCloseTo(before.x, 0);
+  expect(after.height).toBeCloseTo(before.height, 0);
+  await expect(solo).toHaveAttribute("data-active", "true");
+  await first.hover();
+  await expect(first).toHaveAttribute("data-active", "true");
+  await solo.hover();
+  await expect(solo).toHaveAttribute("data-active", "true");
+  await first.hover();
+  const sidebar = menu.locator(".category-menu-subcategories");
+  await expect(
+    sidebar.getByRole("link", { name: /Library Introduction/ }),
+  ).toBeVisible();
+  await sidebar.getByRole("link", { name: /Library Introduction/ }).hover();
+  await expect(menu).toBeVisible();
+  const focused = sidebar.getByRole("link", { name: /Library Introduction/ });
+  await focused.focus();
+  await solo.hover();
+  await expect(focused).toBeFocused();
+  const badgeBounds = await solo.locator(".journey-new-badge").boundingBox();
+  const titleBounds = await solo.locator(".nav-item-title").boundingBox();
+  expect(badgeBounds!.x).toBeGreaterThanOrEqual(
+    titleBounds!.x + titleBounds!.width - 1,
+  );
+});
+
 test("Margazhi's watch URL Maximise and Fullscreen resize the same portrait player", async ({
   page,
 }) => {
@@ -17,7 +110,9 @@ test("Margazhi's watch URL Maximise and Fullscreen resize the same portrait play
   await page.goto(
     `/watch-discover/margazhi-with-andal-${nameHash("margazhi with andal")}`,
   );
-  await page.getByRole("button", { name: "Play Introduction fixture" }).click();
+  await page
+    .getByRole("button", { name: "Watch Video: Introduction fixture" })
+    .click();
   const viewer = page.getByRole("dialog");
   const frame = viewer.locator("iframe");
   await expect(frame).toBeVisible();
@@ -93,7 +188,7 @@ test("featured cards, media order, viewer controls and mapped audio use the same
   );
   await page.goto("/");
   const featured = page.getByRole("region", {
-    name: "Featured in Watch & Discover",
+    name: "Featured Highlights",
   });
   await expect(featured.locator(".media-directory-card")).toHaveCount(2);
   await expect(featured.getByText("Solo Series")).toBeVisible();
@@ -107,22 +202,44 @@ test("featured cards, media order, viewer controls and mapped audio use the same
   await expect(page.locator(".library-video-card h3")).toHaveText(
     Array.from({ length: 5 }, (_, i) => `First festival · ${i + 1}`),
   );
+  const explore = page.getByRole("region", { name: "Explore Further" });
+  await expect(explore.getByRole("link")).toHaveCount(4);
   await expect(
-    page
-      .getByRole("region", { name: "Explore Related Topics" })
-      .getByRole("link"),
-  ).toHaveCount(2);
+    explore.getByRole("link", { name: "Dharma", exact: true }),
+  ).not.toHaveAttribute("target", "_blank");
+  const titled = explore.getByRole("link", {
+    name: /^Swami.s discourse, an introduction/,
+  });
+  await expect(titled).toHaveAttribute("href", "https://example.com/discourse");
+  await expect(titled).toHaveAttribute("target", "_blank");
+  await expect(
+    explore.getByRole("link", { name: /^example.org/ }),
+  ).toHaveAttribute("href", "https://example.org/listen");
   await expect(page.locator(".audio-number")).toHaveText([
     "Enpani #4011",
     "Enpani #4009",
   ]);
-  await page.getByRole("button", { name: "Play All Enpanis" }).click();
+  await page.getByRole("button", { name: "Play All EnPanis" }).click();
   const player = page.getByRole("complementary", { name: "Audio player" });
   await expect(
     player.getByRole("button", { name: "Pause audio" }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Enlarge First festival · 1" })
+    .context()
+    .route("https://example.com/discourse", (route) =>
+      route.fulfill({ body: "External link fixture" }),
+    );
+  const newTab = page.waitForEvent("popup");
+  await titled.click();
+  const externalTab = await newTab;
+  await externalTab.waitForLoadState();
+  await expect(externalTab).toHaveURL("https://example.com/discourse");
+  await externalTab.close();
+  await expect(
+    player.getByRole("button", { name: "Pause audio" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "View Image: First festival · 1" })
     .click();
   const viewer = page.getByRole("dialog");
   await expect(viewer.locator("img")).toBeVisible();
@@ -130,7 +247,9 @@ test("featured cards, media order, viewer controls and mapped audio use the same
   await expect(viewer).toHaveAttribute("data-maximized", "true");
   await viewer.getByRole("button", { name: "Restore" }).click();
   await viewer.getByRole("button", { name: "Close image" }).click();
-  await page.getByRole("button", { name: "Play First festival · 2" }).click();
+  await page
+    .getByRole("button", { name: "Watch Video: First festival · 2" })
+    .click();
   await expect(viewer.locator("iframe")).toHaveClass("portrait-player");
   await viewer.getByRole("button", { name: "Close video" }).click();
   await expect(page.locator("iframe")).toHaveCount(0);
@@ -138,7 +257,9 @@ test("featured cards, media order, viewer controls and mapped audio use the same
   await expect(
     player.getByRole("button", { name: "Play audio" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Play First festival · 3" }).click();
+  await page
+    .getByRole("button", { name: "Watch Video: First festival · 3" })
+    .click();
   await expect(
     viewer.getByRole("link", { name: /Watch on Instagram/ }),
   ).toBeVisible();
@@ -155,12 +276,23 @@ test("featured cards, media order, viewer controls and mapped audio use the same
     page.getByRole("link", { name: /Previous: 4.10/ }),
   ).toBeVisible();
   await page.getByRole("link", { name: "View Entire Series" }).click();
-  await expect(page.locator(".series-subgroup-grid li")).toHaveCount(2);
+  await expect(page.locator(".series-subgroup-grid li")).toHaveCount(1);
+  await expect(
+    page.getByRole("link", { name: "Explore Topic: 4.10" }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("link", { name: "Explore Topic: 4.10" })
+      .locator("..")
+      .getByText("NEW", { exact: true }),
+  ).toBeVisible();
   await page.goto("/about");
   await expect(
-    page.getByRole("button", { name: "Play Fixture introduction" }),
+    page.getByRole("button", { name: "Watch Video: Fixture introduction" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Play Fixture introduction" }).click();
+  await page
+    .getByRole("button", { name: "Watch Video: Fixture introduction" })
+    .click();
   const landscape = (await viewer.locator("iframe").boundingBox())!;
   expect(landscape.width / landscape.height).toBeCloseTo(16 / 9, 2);
   await viewer.getByRole("button", { name: "Close video" }).click();
@@ -177,7 +309,7 @@ test("public series follows worksheet changes without exposing hidden entries", 
   );
   await page.goto("/");
   const first = page
-    .getByRole("region", { name: "Featured in Watch & Discover" })
+    .getByRole("region", { name: "Featured Highlights" })
     .getByRole("link", { name: /First festival/ });
   const firstPath = (await first.getAttribute("href"))!;
   const groupPath = firstPath.slice(0, firstPath.lastIndexOf("/"));
@@ -210,18 +342,18 @@ test("public series follows worksheet changes without exposing hidden entries", 
     await page.goto(groupPath);
     const main = page.locator("main");
     await expect(
-      main.getByRole("heading", { name: "Featured & introductory media" }),
+      main.getByRole("heading", { name: "Begin Your Journey" }),
     ).toBeVisible();
     await expect(
-      main.getByRole("button", { name: "Play Festival welcome" }),
+      main.getByRole("button", { name: "Watch Video: Festival welcome" }),
     ).toHaveCount(1);
     await expect(
-      main.getByRole("link", { name: /Third festival/ }),
+      main.getByRole("link", { name: "Explore Topic: Third", exact: true }),
     ).toBeVisible();
     await expect(main).not.toContainText("Secret part title");
     await page.goto("/");
     const featured = page.getByRole("region", {
-      name: "Featured in Watch & Discover",
+      name: "Featured Highlights",
     });
     await expect(featured.getByText("Third festival")).toBeVisible();
     await expect(featured.getByText("First festival")).toHaveCount(0);
@@ -260,11 +392,14 @@ test("Margazhi presents sheet-driven thematic and sequential groups and a primar
   const series = new URL(page.url()).pathname;
   const region = page.getByRole("main");
   await expect(
+    region.locator(".collection-header .journey-new-badge"),
+  ).toHaveCount(0);
+  await expect(
     region.getByText("30 Pasurams • 30 Days of Divine Wisdom"),
   ).toBeVisible();
   await expect(region.getByText("With Andal as our guide,")).toBeVisible();
   await expect(
-    region.getByRole("button", { name: "Play Introduction fixture" }),
+    region.getByRole("button", { name: "Watch Video: Introduction fixture" }),
   ).toHaveCount(1);
   await expect(
     region

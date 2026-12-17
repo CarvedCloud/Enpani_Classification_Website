@@ -3,6 +3,7 @@ import type { QueueEntry } from "@/lib/audio/playback-session";
 import {
   supportedSources,
   mediaAvailability,
+  playbackCounts,
 } from "@/lib/audio/playback-session";
 import { useAudioPlayer } from "@/components/audio/audio-player-provider";
 import type { PublicAudio } from "@/lib/domain/audio";
@@ -19,19 +20,16 @@ export function JourneyPlayback({
   buttonLabel?: string;
 }) {
   const { playJourney } = useAudioPlayer();
-  const available = entries.filter(
-    (entry) => supportedSources(entry.audio).length,
-  ).length;
+  const { playable, label: counts } = playbackCounts(
+    entries.map(({ audio }) => audio),
+  );
   return (
     <div className="journey-playback">
-      <p>
-        {available} EnPanis with available media links ·{" "}
-        {entries.length - available} without supported media links
-      </p>
+      <p>{counts}</p>
       <button
         type="button"
         className="audio-play-button"
-        disabled={!available}
+        disabled={!playable}
         onClick={() => playJourney(entries, label)}
       >
         {buttonLabel ?? (part ? "Play This Part" : "Play Entire Journey")}

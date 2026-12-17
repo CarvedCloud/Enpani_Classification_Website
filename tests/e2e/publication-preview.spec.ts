@@ -119,9 +119,9 @@ test("featured and grouped videos are not duplicated; portrait and MP4 load only
   await page.route("https://media.example.org/**", (route) => route.abort());
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Featured Videos" }),
+    page.getByRole("heading", { name: "Featured Highlights" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "View All Videos" }).click();
+  await page.getByRole("link", { name: "Explore All" }).click();
   await expect(page.locator("iframe, video")).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Fixture introduction", exact: true }),
@@ -130,10 +130,12 @@ test("featured and grouped videos are not duplicated; portrait and MP4 load only
     page.getByRole("heading", { name: "Festival", exact: true }),
   ).toHaveCount(1);
   await expect(
-    page.getByRole("link", { name: "Explore Related Enpani Discourses" }),
+    page
+      .locator(".library-video-card")
+      .getByRole("link", { name: "Categories", exact: true }),
   ).toHaveCount(1);
   await page
-    .getByRole("button", { name: "Play Portrait fixture video" })
+    .getByRole("button", { name: "Watch Video: Portrait fixture video" })
     .click();
   const modal = page.getByRole("dialog");
   await expect(modal.locator("iframe")).toHaveClass("portrait-player");
@@ -142,7 +144,9 @@ test("featured and grouped videos are not duplicated; portrait and MP4 load only
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("iframe")).toHaveCount(0);
-  await page.getByRole("button", { name: "Play MP4 fixture video" }).click();
+  await page
+    .getByRole("button", { name: "Watch Video: MP4 fixture video" })
+    .click();
   await expect(modal.locator("video")).toBeVisible();
   await expect(modal.getByRole("alert")).toContainText("could not be played");
   await modal.getByRole("button", { name: "Close video" }).click();

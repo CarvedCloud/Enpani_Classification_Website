@@ -53,11 +53,12 @@ export function useAnchoredMenu(id: string) {
         left + gutter,
         Math.min(rect.left, right - gutter - dropdown.offsetWidth),
       );
-      dropdown.style.setProperty("--menu-offset", `${x - rect.left}px`);
-      dropdown.style.setProperty(
-        "--menu-height",
-        `${Math.max(0, bottom - rect.bottom - gutter)}px`,
-      );
+      const offset = `${x - rect.left}px`;
+      const height = `${Math.max(0, bottom - rect.bottom - gutter)}px`;
+      if (dropdown.style.getPropertyValue("--menu-offset") !== offset)
+        dropdown.style.setProperty("--menu-offset", offset);
+      if (dropdown.style.getPropertyValue("--menu-height") !== height)
+        dropdown.style.setProperty("--menu-height", height);
     };
     position();
     const observe =

@@ -25,6 +25,7 @@ export type SheetVideo = {
   featured: boolean;
   hidden: boolean;
   related?: string;
+  relatedTopics?: { href: string; label: string }[];
 };
 
 export function httpsUrl(value?: string) {
@@ -96,6 +97,14 @@ export const splitMediaUrls = (value: string) =>
     .split(/\r?\n|,(?=\s*(?:https?:\/\/|\/(?!\/)))/i)
     .map((link) => link.trim())
     .filter(Boolean);
+
+export const splitRelatedContentLinks = (value: string) =>
+  value.split(/\r?\n/).flatMap((line) => {
+    const entry = line.trim();
+    if (!entry) return [];
+    // A titled entry occupies a whole line; commas can occur in either field.
+    return entry.includes("|") ? [entry] : splitMediaUrls(entry);
+  });
 
 export function readMediaHeadings(
   values: GoogleSheetValues,

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { SheetVideo } from "@/lib/videos/sheet-videos";
 import { VideoCard } from "./video-card";
+import { mediaLabels } from "@/lib/videos/media-labels";
 
 export function VideoGallery({
   videos,
@@ -44,11 +45,11 @@ export function FeaturedVideos({
     >
       <div className="directory-heading-row">
         <h2 className="section-heading" id="featured-videos">
-          Featured Videos
+          {mediaLabels.highlights}
         </h2>
         {home && (
           <Link className="video-directory-link" href="/watch-discover">
-            View All Videos
+            {mediaLabels.exploreAll}
           </Link>
         )}
       </div>

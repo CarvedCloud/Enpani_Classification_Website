@@ -13,60 +13,74 @@ import {
   type MediaItem,
 } from "@/lib/videos/sheet-media";
 import { MediaThumbnail, MediaViewer } from "./media-viewer";
+import { mediaLabels } from "@/lib/videos/media-labels";
 
 export function MediaCard({
   group,
   item = group,
   compact = false,
+  preview,
+  useAssetCopy = false,
+  textOnly = false,
 }: {
   group: MediaGroup;
   item?: MediaItem;
   compact?: boolean;
+  preview?: MediaAsset;
+  useAssetCopy?: boolean;
+  textOnly?: boolean;
 }) {
   const isGroup = item === group;
+  const small = compact || textOnly;
+  const subtitle = useAssetCopy ? preview?.subtitle : item.subtitle;
+  const description = useAssetCopy ? preview?.description : item.description;
   return (
     <Link
       className={
-        compact
+        small
           ? "library-video-card media-directory-card media-compact-card"
           : "library-video-card media-directory-card"
       }
       href={mediaHref(group, item)}
       prefetch={false}
     >
-      {!compact && (
+      {!small && (
         <div className="library-video-thumb media-static-thumb">
           <MediaThumbnail
-            thumbnail={item.thumbnail}
+            thumbnail={preview ? preview.thumbnail : item.thumbnail}
             assets={
-              isGroup
-                ? [
-                    ...item.assets,
-                    ...group.subgroups.flatMap(({ assets }) => assets),
-                  ]
-                : item.assets
+              preview
+                ? [preview]
+                : isGroup
+                  ? [
+                      ...item.assets,
+                      ...group.subgroups.flatMap(({ assets }) => assets),
+                    ]
+                  : item.assets
             }
           />
         </div>
       )}
       <div className="library-video-copy">
         {!isGroup && <p className="library-video-group">{group.name}</p>}
-        <h3>{compact ? item.name : item.title}</h3>
-        {item.subtitle && (
-          <p className="collection-subtitle">{item.subtitle}</p>
-        )}
+        <h3>
+          {small
+            ? item.name
+            : ((useAssetCopy ? preview?.title : undefined) ?? item.title)}
+        </h3>
+        {subtitle && <p className="collection-subtitle">{subtitle}</p>}
         <JourneyStatusMarker
           label={
             (isGroup ? groupIsNew(group) : itemIsNew(item)) ? "NEW" : undefined
           }
         />
-        {!compact && item.description && (
-          <p className="media-description">{item.description}</p>
+        {!small && description && (
+          <p className="media-description">{description}</p>
         )}
         <span className="video-directory-link">
           {isGroup && group.subgroups.length
             ? "View Entire Series"
-            : "Explore media"}
+            : mediaLabels.topic}
         </span>
       </div>
     </Link>
@@ -94,11 +108,11 @@ export function FeaturedMedia({
     >
       <div className="directory-heading-row">
         <h2 id="featured-media" className="section-heading">
-          Featured in Watch &amp; Discover
+          {mediaLabels.highlights}
         </h2>
         {home && (
           <Link href="/watch-discover" className="video-directory-link">
-            View All Media
+            {mediaLabels.exploreAll}
           </Link>
         )}
       </div>
@@ -116,7 +130,7 @@ export function FeaturedMedia({
           <MediaAssetCard
             key={asset.id}
             asset={asset}
-            destination={{ group, item }}
+            destinations={[{ group, item }]}
           />
         ))}
       </div>
@@ -137,10 +151,10 @@ export function MediaGroupDirectory({ groups }: { groups: MediaGroup[] }) {
 
 function MediaAssetCard({
   asset,
-  destination,
+  destinations = [],
 }: {
   asset: MediaAsset;
-  destination?: { group: MediaGroup; item: MediaItem };
+  destinations?: { group: MediaGroup; item: MediaItem }[];
 }) {
   return (
     <article className="library-video-card">
@@ -153,14 +167,16 @@ function MediaAssetCard({
         {asset.description && (
           <p className="media-description">{asset.description}</p>
         )}
-        {destination && (
-          <Link
-            href={mediaHref(destination.group, destination.item)}
-            prefetch={false}
-          >
-            Explore {destination.item.name}
-          </Link>
-        )}
+        {destinations.map(({ group, item }) => (
+          <div className="media-topic-link" key={item.slug}>
+            <Link href={mediaHref(group, item)} prefetch={false}>
+              {mediaLabels.topic}: {item.name}
+            </Link>
+            <JourneyStatusMarker
+              label={item !== group && itemIsNew(item) ? "NEW" : undefined}
+            />
+          </div>
+        ))}
       </div>
     </article>
   );
@@ -169,21 +185,38 @@ function MediaAssetCard({
 export function MediaAssets({
   item,
   assets = item?.assets ?? [],
+  overview,
 }: {
   item?: MediaItem;
   assets?: MediaAsset[];
+  overview?: {
+    group: MediaGroup;
+    entries: { asset: MediaAsset; topics: MediaItem[] }[];
+  };
 }) {
-  const unique = uniqueMediaAssets(assets);
+  const cards = overview
+    ? overview.entries.map(({ asset, topics }) => ({
+        asset,
+        destinations: topics.map((topic) => ({
+          group: overview.group,
+          item: topic,
+        })),
+      }))
+    : uniqueMediaAssets(assets).map((asset) => ({ asset, destinations: [] }));
   return (
     <div
       className={
-        unique.length === 1
+        cards.length === 1
           ? "library-video-grid single-media-grid"
           : "library-video-grid"
       }
     >
-      {unique.map((asset) => (
-        <MediaAssetCard key={asset.id} asset={asset} />
+      {cards.map(({ asset, destinations }) => (
+        <MediaAssetCard
+          key={asset.id}
+          asset={asset}
+          destinations={destinations}
+        />
       ))}
     </div>
   );
@@ -197,15 +230,41 @@ export function MediaRelatedLinks({
   return (
     <ul className="media-related-links">
       {links.map(({ href: link, label }) => {
+        const external = !link.startsWith("/");
+        const content = (
+          <>
+            <span className="media-related-label">{label}</span>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d={
+                  external
+                    ? "M13 5h6v6m0-6-8 8m6-1v7H5V7h7"
+                    : "M4 12h15m-6-6 6 6-6 6"
+                }
+              />
+            </svg>
+          </>
+        );
         return (
           <li key={link}>
-            {link.startsWith("/") ? (
+            {!external ? (
               <Link href={link as Route} prefetch={false}>
-                {label}
+                {content}
               </Link>
             ) : (
               <a href={link} target="_blank" rel="noopener noreferrer">
-                {label} <span className="sr-only">(opens in a new tab)</span>
+                {content}
+                <span className="sr-only"> (opens in a new tab)</span>
               </a>
             )}
           </li>

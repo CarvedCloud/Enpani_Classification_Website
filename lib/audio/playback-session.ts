@@ -52,9 +52,25 @@ export function supportedSources(audio: PublicAudio): AudioSource[] {
   return [...(direct ? [direct] : []), ...(video ? [video] : [])];
 }
 
+export function playbackCounts(audios: readonly PublicAudio[]) {
+  const all = new Set<string>();
+  const available = new Set<string>();
+  for (const audio of audios) {
+    all.add(audio.id);
+    if (supportedSources(audio).length) available.add(audio.id);
+  }
+  const total = all.size;
+  const playable = available.size;
+  return {
+    playable,
+    label: `${total} ${total === 1 ? "EnPani" : "EnPanis"} · ${playable} available to play`,
+  };
+}
+
 export function mediaAvailability(audio: PublicAudio): string {
-  const audioLink = Boolean(getDirectAudioSource(audio));
-  const videoLink = getYouTubeSources(audio).length > 0;
+  const sources = supportedSources(audio);
+  const audioLink = sources.some((source) => source.kind === "direct-audio");
+  const videoLink = sources.some((source) => source.kind === "youtube");
   return audioLink && videoLink
     ? "Audio and video available"
     : audioLink

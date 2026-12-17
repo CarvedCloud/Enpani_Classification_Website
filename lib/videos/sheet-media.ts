@@ -18,6 +18,7 @@ import {
   individualMediaFlags,
   subgroupMediaFlags,
   splitMediaUrls,
+  splitRelatedContentLinks,
   videoSource,
   type VideoSource,
 } from "./sheet-videos";
@@ -262,7 +263,9 @@ export function readSheetMedia(
     const thumbnail = httpsUrl(value(2))?.href;
     item.thumbnail ??= thumbnail;
     const urls = splitMediaUrls(value(1));
-    const related = splitMediaUrls(String(source[relatedIndex] ?? ""));
+    const related = splitRelatedContentLinks(
+      String(source[relatedIndex] ?? ""),
+    );
     for (const [assetIndex, url] of urls.entries()) {
       item.assets.push({
         ...assetSource(url),
@@ -371,7 +374,7 @@ export function uniqueMediaAssets(assets: readonly MediaAsset[]) {
 
 function orderedMedia(
   group: MediaGroup,
-  select: (asset: MediaAsset) => boolean,
+  select: (asset: MediaAsset, item: MediaItem) => boolean,
 ) {
   if (group.hidden) return [];
   return [
@@ -380,17 +383,57 @@ function orderedMedia(
       .filter((item) => !item.hidden)
       .flatMap((item) => item.assets.map((asset) => ({ asset, item }))),
   ]
-    .filter(({ asset }) => select(asset))
+    .filter(({ asset, item }) => select(asset, item))
     .sort((a, b) => (a.asset.sourceOrder ?? 0) - (b.asset.sourceOrder ?? 0));
 }
 
-export function prominentMedia(group: MediaGroup) {
-  return uniqueMediaAssets(
-    orderedMedia(
-      group,
-      (asset) => !!(asset.featured || asset.introductory),
-    ).map(({ asset }) => asset),
+export function seriesOverview(group: MediaGroup) {
+  const prominent = new Map<
+    string,
+    { asset: MediaAsset; topics: MediaItem[] }
+  >();
+  for (const { asset } of orderedMedia(
+    group,
+    (asset, item) =>
+      !!(
+        asset.featured ||
+        asset.introductory ||
+        (item !== group && item.featured)
+      ),
+  )) {
+    const key = assetKey(asset);
+    if (!prominent.has(key)) prominent.set(key, { asset, topics: [] });
+  }
+  const ordinary = uniqueMediaAssets(group.assets).filter(
+    (asset) => !prominent.has(assetKey(asset)),
   );
+  const usedArtwork = new Set(ordinary.map(assetKey));
+  const topics = group.subgroups
+    .filter((item) => !item.hidden)
+    .flatMap((item) => {
+      const firstProminent = item.assets
+        .map((asset) => prominent.get(assetKey(asset)))
+        .find((entry) => entry !== undefined);
+      firstProminent?.topics.push(item);
+      const remaining = item.assets.filter(
+        (asset) => !prominent.has(assetKey(asset)),
+      );
+      if (firstProminent && !remaining.length) return [];
+      const preview = item.sequential
+        ? undefined
+        : remaining.find((asset) => !usedArtwork.has(assetKey(asset)));
+      if (preview) usedArtwork.add(assetKey(preview));
+      return [
+        {
+          item,
+          preview,
+          useAssetCopy:
+            !!preview && (!!firstProminent || preview !== item.assets[0]),
+          textOnly: !!item.assets.length && !preview,
+        },
+      ];
+    });
+  return { prominent: [...prominent.values()], ordinary, topics };
 }
 
 export function featuredMediaAssets(groups: readonly MediaGroup[]) {

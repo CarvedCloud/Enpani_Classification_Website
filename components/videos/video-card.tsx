@@ -1,7 +1,7 @@
-import Link from "next/link";
-import type { Route } from "next";
+import { mediaLabels } from "@/lib/videos/media-labels";
 import type { SheetVideo } from "@/lib/videos/sheet-videos";
 import { MediaViewer } from "./media-viewer";
+import { MediaRelatedLinks } from "./media-directory";
 
 export function VideoCard({
   entry,
@@ -32,17 +32,12 @@ export function VideoCard({
           <p className="media-description">{entry.description}</p>
         )}
         {group && <p className="library-video-group">{entry.group}</p>}
-        {entry.related &&
-          (entry.related.startsWith("/") ? (
-            <Link href={entry.related as Route} prefetch={false}>
-              Explore Related Enpani Discourses
-            </Link>
-          ) : (
-            <a href={entry.related} target="_blank" rel="noopener noreferrer">
-              Explore Related Enpani Discourses{" "}
-              <span className="sr-only">(opens in a new tab)</span>
-            </a>
-          ))}
+        {!!entry.relatedTopics?.length && (
+          <div>
+            <p className="library-video-group">{mediaLabels.related}</p>
+            <MediaRelatedLinks links={entry.relatedTopics} />
+          </div>
+        )}
       </div>
     </article>
   );

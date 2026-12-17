@@ -160,7 +160,7 @@ export function MediaViewer({ asset }: { asset: MediaAsset }) {
           type="button"
           className="library-video-thumb"
           onClick={show}
-          aria-label={`${image ? "Enlarge" : "Play"} ${asset.title}`}
+          aria-label={`${image ? "View Image" : "Watch Video"}: ${asset.title}`}
         >
           <MediaThumbnail assets={[asset]} />
           <span className="library-video-play" aria-hidden="true">
@@ -177,7 +177,7 @@ export function MediaViewer({ asset }: { asset: MediaAsset }) {
           {asset.url ? (
             <Original asset={asset} />
           ) : (
-            <p>This media link is unavailable.</p>
+            <p>Media yet to be added</p>
           )}
         </div>
       )}

@@ -6,10 +6,15 @@ import {
   findCollectionBySlug,
 } from "@/lib/collections/collection-names";
 import { takeStatusFlags } from "@/lib/collections/status-flags";
-import { httpsUrl, type SheetVideo } from "@/lib/videos/sheet-videos";
+import {
+  httpsUrl,
+  splitRelatedContentLinks,
+  type SheetVideo,
+} from "@/lib/videos/sheet-videos";
 import { siteUrl } from "@/lib/site-config";
 import { buildPrimaryTaxonomy } from "@/lib/taxonomy/primary-taxonomy";
 import { mediaKey } from "@/lib/videos/media-references";
+import { mediaLabels } from "@/lib/videos/media-labels";
 import { isReadable } from "@/lib/reading/written-content";
 import {
   locateMedia,
@@ -29,6 +34,7 @@ export function safeRelatedLink(
   const origin = "https://enpani-classification-website.vercel.app";
   const external = !value.startsWith("/");
   if (!external && value.startsWith("//")) return;
+  if (external && !/^https:\/\/[^/]/i.test(value)) return;
   const url = external ? httpsUrl(value) : new URL(value, origin);
   if (!url) return;
   if (external && url.origin !== origin && url.origin !== siteUrl?.origin)
@@ -81,7 +87,11 @@ export function publicLibraryProjection<
   const taxonomy = buildPrimaryTaxonomy(data.audios);
   const audioBySlug = new Map(data.audios.map((audio) => [audio.slug, audio]));
   const related = (value: string) => {
-    const named = value.match(/^(category|subcategory|collection):\s*(.+)$/i);
+    const titled = value.match(/^(.+?)\s*\|\s*(https:\/\/\S+)$/i);
+    const title = titled?.[1]?.trim();
+    const named = titled
+      ? null
+      : value.match(/^(category|subcategory|collection):\s*(.+)$/i);
     const matchName = <T extends { name: string }>(
       entries: readonly T[],
       name: string,
@@ -125,10 +135,16 @@ export function publicLibraryProjection<
       }
       return;
     }
-    const href = safeRelatedLink(value, collections, hidden, media);
+    if (titled && !title) return;
+    const target = titled?.[2] ?? value;
+    const href = safeRelatedLink(target, collections, hidden, media);
     if (!href) return;
     if (!href.startsWith("/"))
-      return { href, label: new URL(href).hostname.replace(/^www\./, "") };
+      return {
+        href,
+        label: title ?? new URL(href).hostname.replace(/^www\./, ""),
+        explicit: !!title,
+      };
     const url = new URL(href, "https://enpani.invalid");
     const [, section, slug] = url.pathname.split("/");
     if (slug && section === "categories") {
@@ -162,22 +178,33 @@ export function publicLibraryProjection<
       "/search": "Search",
       "/read-reflect": "Read & Reflect",
       "/new-arrivals": "New Arrivals",
-      "/watch-discover": "Watch & Discover",
+      "/watch-discover": mediaLabels.directory,
     };
     const label = names[url.pathname.replace(/\/$/, "") || "/"];
     return label ? { href, label } : undefined;
   };
   let unresolved = 0;
   const projectTopics = (links: string[]) => {
-    const targets = new Map<string, { href: string; label: string }>();
+    const targets = new Map<
+      string,
+      { href: string; label: string; explicit?: boolean }
+    >();
     for (const value of links) {
       const destination = related(value);
-      if (destination) targets.set(destination.href, destination);
-      else unresolved++;
+      if (!destination) {
+        unresolved++;
+        continue;
+      }
+      const previous = targets.get(destination.href);
+      if (!previous || (destination.explicit && !previous.explicit))
+        targets.set(destination.href, destination);
     }
     return {
       related: [...targets.keys()],
-      relatedTopics: [...targets.values()],
+      relatedTopics: [...targets.values()].map(({ href, label }) => ({
+        href,
+        label,
+      })),
     };
   };
   const publicMedia = media.map((group) => ({
@@ -226,9 +253,13 @@ export function publicLibraryProjection<
     },
     videos: data.videos
       .filter((v) => !v.hidden)
-      .map((v) => ({
-        ...v,
-        related: safeRelatedLink(v.related, collections, hidden, media),
-      })),
+      .map((v) => {
+        const links = projectTopics(splitRelatedContentLinks(v.related ?? ""));
+        return {
+          ...v,
+          related: links.related[0],
+          relatedTopics: links.relatedTopics,
+        };
+      }),
   };
 }

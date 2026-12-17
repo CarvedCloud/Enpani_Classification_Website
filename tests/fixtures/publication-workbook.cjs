@@ -189,7 +189,7 @@ function workbook() {
       BA: "https://media.example.org/broken.png",
       BB: "Festival",
       BC: "4.10 (sequential)" + (changed ? "" : " (featured)"),
-      BD: "Category: Dharma\nSubcategory: Dharma > Practice\njavascript:noop\n/private-preview",
+      BD: "Category: Dharma\nSubcategory: Dharma > Practice\nSwami's discourse, an introduction | https://example.com/discourse\nhttps://example.com/discourse\nhttps://example.org/listen\njavascript:noop\n/private-preview",
     };
     const second = {
       AY: "Secret part title",
@@ -239,14 +239,32 @@ function workbook() {
         AY: "Introduction fixture (introductory)",
         AZ: "https://www.youtube.com/watch?v=jb6QFHVHSok&utm_source=fixture",
         BB: "Margazhi with Andal",
+        BC: "Welcome",
       },
       {
-        AY: "Traditions fixture [A thematic summary]",
+        AY: "Traditions fixture",
         AZ: "https://media.example.org/one.png",
         BB: "Margazhi with Andal",
         BC: "Traditions",
       },
-      { BB: "Margazhi with Andal", BC: "Thiruppavai 01 (sequential)" },
+      {
+        AY: "Traditions welcome [A unique introduction summary] (introductory)",
+        AZ: "https://youtu.be/IIIIIIIIIII",
+        BB: "Margazhi with Andal",
+        BC: "Traditions",
+      },
+      {
+        AY: "Thiruppavai 01 Part 1",
+        AZ: "https://youtu.be/GGGGGGGGGGG",
+        BB: "Margazhi with Andal",
+        BC: "Thiruppavai 01 (sequential)",
+      },
+      {
+        AY: "Thiruppavai 01 Part 2",
+        AZ: "https://youtu.be/HHHHHHHHHHH",
+        BB: "Margazhi with Andal",
+        BC: "Thiruppavai 01 (sequential)",
+      },
       { BB: "Margazhi with Andal", BC: "Thiruppavai 02 (hidden) (sequential)" },
     );
   }

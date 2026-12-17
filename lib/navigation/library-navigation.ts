@@ -4,6 +4,7 @@ import { getNewArrivals } from "@/lib/catalogue/new-arrivals";
 import { isReadable } from "@/lib/reading/written-content";
 import { journeyBadge } from "@/lib/collections/journey-status";
 import { groupIsNew, itemIsNew, mediaHref } from "@/lib/videos/sheet-media";
+import { mediaLabels } from "@/lib/videos/media-labels";
 
 export type NavigationItem = {
   id: string;
@@ -109,7 +110,7 @@ export function buildLibraryNavigation(
     },
     {
       id: "watch-discover",
-      label: "Watch & Discover",
+      label: mediaLabels.directory,
       href: "/watch-discover",
       children: mediaGroups.length
         ? mediaGroups.map((group) => ({

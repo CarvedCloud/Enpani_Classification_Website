@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { MediaDetail } from "@/components/videos/media-detail";
 import { liveLibraryRepository } from "@/lib/data/live-library-repository";
 import { locateMedia } from "@/lib/videos/sheet-media";
+import { mediaLabels } from "@/lib/videos/media-labels";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,10 @@ export async function generateMetadata({
   params,
 }: PageProps<"/watch-discover/[...mediaPath]">) {
   const { item } = await publicMedia(params);
-  return { title: item.name, description: item.description ?? item.subtitle };
+  return {
+    title: `${item.name} · ${mediaLabels.directory}`,
+    description: item.description ?? item.subtitle,
+  };
 }
 
 export default async function MediaPage({

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { liveLibraryRepository } from "@/lib/data/live-library-repository";
 import { groupVideos } from "@/lib/videos/sheet-videos";
+import { mediaLabels } from "@/lib/videos/media-labels";
 import {
   FeaturedMedia,
   MediaGroupDirectory,
@@ -11,7 +12,7 @@ import {
 } from "@/components/videos/video-gallery";
 
 export const metadata: Metadata = {
-  title: "Watch & Discover",
+  title: mediaLabels.directory,
   description: "Little glimpses into an ocean of wisdom",
 };
 
@@ -26,7 +27,7 @@ export default async function WatchDiscoverPage() {
   return (
     <main id="main-content" className="catalogue-page watch-discover-page">
       <header className="catalogue-hero">
-        <h1 className="catalogue-title">Watch &amp; Discover</h1>
+        <h1 className="catalogue-title">{mediaLabels.directory}</h1>
         <p className="catalogue-intro">
           Little glimpses into an ocean of wisdom
         </p>
@@ -40,7 +41,7 @@ export default async function WatchDiscoverPage() {
               aria-labelledby="media-directory-heading"
             >
               <h2 className="section-heading" id="media-directory-heading">
-                Explore all series
+                {mediaLabels.series}
               </h2>
               <MediaGroupDirectory groups={media.groups} />
             </section>
@@ -58,9 +59,7 @@ export default async function WatchDiscoverPage() {
         </>
       )}
       {!(media?.modern ? media.groups.length : videos.length) && (
-        <p className="empty-state">
-          Media will appear here as it is published.
-        </p>
+        <p className="empty-state">Media yet to be added</p>
       )}
     </main>
   );
